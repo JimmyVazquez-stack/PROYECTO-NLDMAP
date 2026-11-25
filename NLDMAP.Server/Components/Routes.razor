@@ -3,7 +3,7 @@
         <AuthorizeRouteView RouteData="routeData"
                             DefaultLayout="typeof(Layout.MainLayout)">
             <NotAuthorized Context="authentication">
-                @if (routeData.PageType == typeof(Pages.Reports.CreateReport))
+                @if (routeData.PageType == typeof(Pages.Reports.Creation.CreateReport))
                 {
                     @if (authentication.User.Identity?.IsAuthenticated == true)
                     {

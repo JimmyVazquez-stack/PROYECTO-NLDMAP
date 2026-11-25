@@ -5,7 +5,9 @@ using NLDMAP.Application.Reports;
 using NLDMAP.Domain.Catalogs;
 using NLDMAP.Domain.Reports;
 
-namespace NLDMAP.Server.Components.Pages.Reports;
+using NLDMAP.Server.Components.Pages.Reports.Shared;
+
+namespace NLDMAP.Server.Components.Pages.Reports.Creation;
 
 public partial class CreateReport
 {
