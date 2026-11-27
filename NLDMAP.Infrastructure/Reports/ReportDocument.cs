@@ -174,7 +174,7 @@ internal static class ReportDocument
     private static BsonValue Identifier(string value) => Guid.TryParse(value, out var id)
         ? new BsonBinaryData(id, GuidRepresentation.Standard) : new BsonString(value);
 
-    private static string ReadIdentifier(BsonDocument doc, string field)
+    internal static string ReadIdentifier(BsonDocument doc, string field)
     {
         var value = doc.GetValue(field, BsonNull.Value);
         if (value.IsString)

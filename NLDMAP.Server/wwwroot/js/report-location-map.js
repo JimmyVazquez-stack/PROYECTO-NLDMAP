@@ -110,6 +110,19 @@ export function setPoints(element, pins, area) {
     renderPoints(state);
 }
 
+function popupContent(pin) {
+    const content = document.createElement("div");
+    content.textContent = pin.label || "Reporte sin etiqueta";
+    if (pin.contributionUrl) {
+        const action = document.createElement("a");
+        action.className = "report-contribution-action";
+        action.href = pin.contributionUrl;
+        action.textContent = "Aportar avistamiento";
+        content.append(action);
+    }
+    return content;
+}
+
 function renderPoints({ L, map, points, pins, cluster }) {
     points.clearLayers();
     const groups = cluster ? groupByPixel(map, pins) : pins.map(pin => [pin]);
@@ -119,11 +132,8 @@ function renderPoints({ L, map, points, pins, cluster }) {
             const marker = L.circleMarker([pin.latitude, pin.longitude], {
                 radius: 8, color: "#fff", weight: 2, fillColor: "#126c61", fillOpacity: 1, bubblingMouseEvents: false
             }).addTo(points);
-            if (pin.label) {
-                const label = document.createElement("span");
-                label.textContent = pin.label;
-                marker.bindPopup(label);
-            }
+            if (pin.label || pin.contributionUrl)
+                marker.bindPopup(popupContent(pin));
             continue;
         }
 
@@ -148,17 +158,12 @@ function renderPoints({ L, map, points, pins, cluster }) {
             });
         } else {
             const list = document.createElement("ul");
-            for (const pin of group.slice(0, 15)) {
+            for (const pin of group) {
                 const item = document.createElement("li");
-                item.textContent = pin.label || "Reporte sin etiqueta";
+                item.append(popupContent(pin));
                 list.append(item);
             }
-            if (group.length > 15) {
-                const item = document.createElement("li");
-                item.textContent = `y ${group.length - 15} más`;
-                list.append(item);
-            }
-            marker.bindPopup(list);
+            marker.bindPopup(list, { maxHeight: 220 });
         }
     }
 }

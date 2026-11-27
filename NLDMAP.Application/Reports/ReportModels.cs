@@ -88,4 +88,4 @@ public sealed record AnalysisReport(string Folio, DateOnly? FechaHechos, string?
     string? Circunstancia, NLDMAP.Domain.Reports.CoordenadasReporte? Coordenadas);
 
 public sealed record ReportMapPoint(double Latitud, double Longitud, string? Municipio, string? Estado,
-    string? Nombre = null);
+    string? Nombre = null, string? ContributionFolio = null);

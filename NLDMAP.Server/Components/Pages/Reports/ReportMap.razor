@@ -4,6 +4,9 @@
 @using NLDMAP.Server.Components.Pages.Reports.Shared
 @using NLDMAP.Application.Reports
 @using NLDMAP.Domain.Reports
+@using NLDMAP.Server.Components.Pages.Reports.Contributions
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider Authentication
 @inject ReportService Reports
 @inject ILogger<ReportMap> Logger
 
@@ -131,7 +134,7 @@
         try
         {
             var result = selected == MapScope.Public
-                ? await Reports.GetPublicMapAsync()
+                ? await Reports.GetPublicMapAsync((await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true)
                 : await Reports.GetPrivateMapAsync(all: selected == MapScope.All);
             if (version != loadVersion)
                 return;
@@ -198,7 +201,8 @@
     }
 
     private static ReportLocationMap.Pin ToPin(ReportMapPoint point) =>
-        new(point.Latitud, point.Longitud, PointLabel(point));
+        new(point.Latitud, point.Longitud, PointLabel(point),
+            point.ContributionFolio is { } folio ? PublishedSightingStore.CaptureUrl(folio) : null);
 
     private static string PointLabel(ReportMapPoint point)
     {

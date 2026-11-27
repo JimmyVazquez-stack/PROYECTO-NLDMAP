@@ -1,10 +1,89 @@
-@page "/reportes/mis-reportes"
+@page "/Reports/My-reports"
+@namespace NLDMAP.Server.Components.Pages.Reports
+@using MudBlazor
 @layout ReportLayout
-@attribute [Authorize]
-@using NLDMAP.Server.Components.Pages.Reports.Shared
 
-<PageTitle>Mis reportes | Búsqueda Tlaxcala</PageTitle>
+<PageTitle>Mis envíos | NLDMAP</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
-    <ReportList Title="Mis reportes" />
-</MudContainer>
+<div style="background-color: var(--mud-palette-background); color: var(--mud-palette-text-primary);">
+    <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+        <MudStack Spacing="3">
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Reportes y aportaciones / Mis envíos
+                </MudText>
+
+                <MudText Typo="Typo.h4" HtmlTag="h1">
+                    Mis envíos
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    Aportación @ExampleContribution.Folio enviada · @ExampleContribution.Status.
+                </MudText>
+            </MudStack>
+
+            <MudTabs Elevation="2"
+                     Rounded="true"
+                     ApplyEffectsToContainer="true"
+                     TabPanelsClass="pa-4 pa-sm-6"
+                     Color="Color.Surface"
+                     SliderColor="Color.Primary">
+
+                <MudTabPanel Text="Mis reportes">
+                    <MudStack Spacing="3">
+                        <AuthorizeView Policy="@PermissionNames.ReportsCreate">
+                            <MudButton Href="/reports/sightings/new" Variant="Variant.Outlined" Color="Color.Primary" Class="align-self-start">
+                                Aportar avistamiento a un reporte publicado
+                            </MudButton>
+                        </AuthorizeView>
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.subtitle2" HtmlTag="h2">
+                                <strong>@ExampleReport.Folio · @ExampleReport.PersonName</strong>
+                            </MudText>
+
+                            <MudText Typo="Typo.body2">
+                                @FormatDate(ExampleReport.SubmittedOn) · @ExampleReport.ReviewStatus · @ExampleReport.PublicationStatus · @ExampleReport.SearchStatus
+                            </MudText>
+                        </MudStack>
+
+                        <MudStack Row="true" Justify="Justify.FlexEnd">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Style="text-transform: none;"
+                                       aria-expanded="@(showObservations ? "true" : "false")"
+                                       aria-controls="report-observations"
+                                       OnClick="ToggleObservations">
+                                @(showObservations ? "Ocultar observaciones" : "Consultar observaciones")
+                            </MudButton>
+                        </MudStack>
+
+                        <section id="report-observations" hidden="@(!showObservations)">
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+                                <MudText Typo="Typo.subtitle2" HtmlTag="h3">
+                                    Observaciones del reporte @ExampleReport.Folio
+                                </MudText>
+
+                                <MudText Typo="Typo.body2">
+                                    @ExampleReport.Observation
+                                </MudText>
+                            </MudAlert>
+                        </section>
+                    </MudStack>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Mis aportaciones">
+                    <MudStack Spacing="0">
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h2">
+                            <strong>@ExampleContribution.Folio · @ExampleContribution.ReportFolio</strong>
+                        </MudText>
+
+                        <MudText Typo="Typo.body2">
+                            @FormatDate(ExampleContribution.SubmittedOn) · @ExampleContribution.Type · @ExampleContribution.Status
+                        </MudText>
+                    </MudStack>
+                </MudTabPanel>
+
+            </MudTabs>
+        </MudStack>
+    </MudContainer>
+</div>

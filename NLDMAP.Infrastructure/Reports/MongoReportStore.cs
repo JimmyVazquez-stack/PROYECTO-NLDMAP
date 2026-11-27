@@ -75,7 +75,7 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
         return documents.Select(ReportDocument.ReadAnalysis).ToArray();
     }
 
-    public async Task<IReadOnlyList<ReportMapPoint>> GetMapAsync(bool publicOnly, string? authorId)
+    public async Task<IReadOnlyList<ReportMapPoint>> GetMapAsync(bool publicOnly, string? authorId, string? contributorId = null)
     {
         var filters = Builders<BsonDocument>.Filter;
         var filter = filters.Type("ubicacion.coordenadas", BsonType.Document);
@@ -98,6 +98,9 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
                 .Include("descripcionPersona.primerApellido").Include("descripcionPersona.segundoApellido");
         }
 
+        if (publicOnly && contributorId is not null)
+            projection = projection.Include("idUsuario").Include("AutorId").Include("folioInterno");
+
         const int limit = 1000;
         var documents = await reports.Find(filter).Project(projection)
             .Sort(Builders<BsonDocument>.Sort.Descending("fechaRegistro").Ascending("_id"))
@@ -115,8 +118,14 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
             var state = ReadText(location, "estado");
             if (publicOnly)
             {
+                var owner = ReportDocument.ReadIdentifier(row, "idUsuario");
+                if (owner.Length == 0)
+                    owner = ReportDocument.ReadIdentifier(row, "AutorId");
+                var folio = contributorId is not null && owner.Length > 0 &&
+                    !string.Equals(owner, contributorId, StringComparison.OrdinalIgnoreCase)
+                    ? ReadText(row, "folioInterno") : null;
                 points.Add(new ReportMapPoint(Math.Round(point.Latitud, 3), Math.Round(point.Longitud, 3),
-                    municipality, state));
+                    municipality, state, ContributionFolio: string.IsNullOrWhiteSpace(folio) ? null : folio));
             }
             else
             {

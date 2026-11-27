@@ -85,8 +85,18 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
         return await store.GetAnalysisAsync(includeLocalExamples);
     }
 
-    public Task<IReadOnlyList<ReportMapPoint>> GetPublicMapAsync() =>
-        store.GetMapAsync(publicOnly: true, authorId: null);
+    public async Task<IReadOnlyList<ReportMapPoint>> GetPublicMapAsync(bool includeContributionLinks = false)
+    {
+        string? contributorId = null;
+        if (includeContributionLinks)
+        {
+            var actor = await currentActor.GetAsync();
+            if (await access.CanCreateAsync(actor))
+                contributorId = actor.UserId;
+        }
+
+        return await store.GetMapAsync(publicOnly: true, authorId: null, contributorId: contributorId);
+    }
 
     public async Task<IReadOnlyList<ReportMapPoint>> GetPrivateMapAsync(bool all)
     {
