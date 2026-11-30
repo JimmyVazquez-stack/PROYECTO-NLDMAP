@@ -16,6 +16,27 @@ internal sealed class PublishedSightingStore(IMongoDatabase database)
     private static readonly ProjectionDefinition<BsonDocument> Summary = Builders<BsonDocument>.Projection
         .Include("folioInterno").Include("catalogos.municipio").Include("ubicacion.estado").Exclude("_id");
 
+    internal static string DetailUrl(string folio) => $"/reports/published?report={Uri.EscapeDataString(folio)}";
+
+    internal sealed record SearchSheet(PublishedReport Report, string Name, string? Description, string? Date);
+
+    internal async Task<SearchSheet?> GetSheetAsync(string folio)
+    {
+        var projection = Summary.Include("descripcionPersona.nombres").Include("descripcionPersona.primerApellido")
+            .Include("descripcionPersona.segundoApellido").Include("descripcionPersona.descripcionIdentificativa")
+            .Include("hechos.fechaHechos");
+        var row = await reports.Find(Published & Filters.Eq("folioInterno", folio))
+            .Project<BsonDocument>(projection).FirstOrDefaultAsync();
+        if (row is null)
+            return null;
+
+        var name = string.Join(" ", new[] { "nombres", "primerApellido", "segundoApellido" }
+            .Select(field => ChildText(row, "descripcionPersona", field)).Where(value => !string.IsNullOrWhiteSpace(value)));
+        var date = (row.GetValue("hechos", BsonNull.Value) as BsonDocument)?.GetValue("fechaHechos", BsonNull.Value);
+        return new(Read(row), name, ChildText(row, "descripcionPersona", "descripcionIdentificativa"),
+            date is BsonDateTime day ? day.ToUniversalTime().ToString("dd/MM/yyyy") : null);
+    }
+
     internal static string CaptureUrl(string folio) => $"/reports/sightings/new?report={Uri.EscapeDataString(folio)}";
 
     internal async Task<IReadOnlyList<PublishedReport>> ListAsync(CancellationToken cancellation)

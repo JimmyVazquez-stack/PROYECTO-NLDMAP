@@ -50,8 +50,8 @@
                                                        MaxDate="@DateTime.Today" Required="true" Variant="Variant.Outlined" Disabled="@busy" />
                                     </MudItem>
                                     <MudItem xs="6">
-                                        <MudTimePicker Label="Hora aproximada (opcional)" @bind-Time="time" AmPm="false"
-                                                       Clearable="true" TimeFormat="HH:mm" Variant="Variant.Outlined" Disabled="@busy" />
+                                        <MudTimePicker Label="Hora aproximada (opcional)" @bind-Time="time" AmPm="true"
+                                                       Clearable="true" Variant="Variant.Outlined" Disabled="@busy" />
                                     </MudItem>
                                 </MudGrid>
                                 <MudTextField @bind-Value="place" Label="Lugar" Placeholder="Municipio, localidad o referencia"
@@ -92,7 +92,7 @@
                             </MudStack>
                         </MudPaper>
                         <MudStack Row="true" Justify="Justify.SpaceBetween">
-                            <MudButton Href="/reports/sightings/new" Variant="Variant.Outlined" Disabled="@busy">Volver a la ficha</MudButton>
+                            <MudButton Href="@PublishedSightingStore.DetailUrl(report.Folio)" Variant="Variant.Outlined" Disabled="@busy">Volver a la ficha</MudButton>
                             <MudButton OnClick="SubmitAsync" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(busy || readingImage)">
                                 Enviar avistamiento
                             </MudButton>

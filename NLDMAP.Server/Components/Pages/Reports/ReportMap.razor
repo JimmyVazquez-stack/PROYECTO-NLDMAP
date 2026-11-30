@@ -265,7 +265,7 @@
 
     private static ReportLocationMap.Pin ToPin(ReportMapPoint point) =>
         new(point.Latitud, point.Longitud, PointLabel(point),
-            point.ContributionFolio is { } folio ? PublishedSightingStore.CaptureUrl(folio) : null, point.IsMine);
+            point.ContributionFolio is { } folio ? PublishedSightingStore.DetailUrl(folio) : null, point.IsMine);
 
     private static string PointLabel(ReportMapPoint point)
     {

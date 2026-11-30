@@ -1,0 +1,15 @@
+.sheet { display:flex; flex-direction:column; min-height:100vh; background:#f2f6f5; color:#153632; font-family:Roboto,sans-serif; }
+header,.confirm { background:white; }
+nav { min-height:64px; padding:0 2.5%; display:grid; grid-template-columns:14% 69% auto; align-items:center; font-weight:700; }
+a { color:inherit; }
+.brand { font-size:22px; color:#07594f; }
+main { flex:1; width:89%; max-width:1440px; margin:0 auto; padding:22px 0 48px; }
+.crumb { font-size:14px; }
+h1 { font-size:32px; margin:10px 0; }
+.report,.confirm { border-radius:10px; overflow-wrap:anywhere; }
+.report { background:#e4f3ec; max-width:410px; margin:32px 0 26px; padding:16px; }
+small { color:#07594f; font-weight:700; }
+.report h2 { font-size:22px; margin:6px 0; }
+.confirm { padding:22px 24px 56px; }
+.confirm h2 { margin-bottom:10px; }
+.confirm ::deep .mud-button { margin-top:40px; min-height:46px; min-width:230px; text-transform:none; }

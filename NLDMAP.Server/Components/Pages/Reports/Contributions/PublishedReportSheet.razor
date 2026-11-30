@@ -1,0 +1,39 @@
+@page "/reports/published"
+@layout MainLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
+
+<PageTitle>Ficha de búsqueda | NLDMAP</PageTitle>
+<MudThemeProvider Theme="@theme" IsDarkMode="false" />
+<div class="sheet">
+    <header><nav><a class="brand" href="/">NLDMAP</a><a href="/">Portal ciudadano</a><a href="/cuenta/perfil">Mi cuenta</a></nav></header>
+    <main>
+        <p class="crumb"><a href="/mapa">Reportes publicados</a> / @Folio</p>
+        <h1>Ficha de búsqueda</h1>
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="Cargando ficha" />
+        }
+        else if (sheet is null)
+        {
+            <MudAlert Severity="Severity.Info">@message</MudAlert>
+        }
+        else
+        {
+            <p>Consulta la información publicada y comparte una observación.</p>
+            <section class="report">
+                <small>REPORTE VINCULADO</small>
+                <h2>@sheet.Report.Folio</h2>
+                <p>@sheet.Name</p>
+                @if (sheet.Report.Location.Length > 0) { <p>Lugar de los hechos · @sheet.Report.Location</p> }
+                @if (sheet.Date is not null) { <p>Fecha de los hechos · @sheet.Date</p> }
+                @if (!string.IsNullOrWhiteSpace(sheet.Description)) { <p>Rasgos identificativos · @sheet.Description</p> }
+            </section>
+            <section class="confirm">
+                <h2>¿Viste a esta persona?</h2>
+                <p>Si recuerdas dónde y cuándo, puedes aportar esa información a este reporte.</p>
+                <MudButton Href="@PublishedSightingStore.CaptureUrl(sheet.Report.Folio)" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Registrar avistamiento</MudButton>
+            </section>
+        }
+    </main>
+    <PublicFooter />
+</div>
