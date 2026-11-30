@@ -66,10 +66,10 @@
 
                 <MudIconButton
                     Icon="@Icons.Material.Outlined.Home"
-                    Href="/admin"
+                    Href="@homeUrl"
                     Color="Color.Inherit"
                     Size="Size.Medium"
-                    aria-label="Inicio de administración" />
+                    aria-label="Inicio" />
 
             </MudTooltip>
 
@@ -181,7 +181,7 @@
 
                 @* Inicio *@
                 <MudNavLink
-                    Href="/admin"
+                    Href="@homeUrl"
                     Match="NavLinkMatch.All"
                     Icon="@Icons.Material.Outlined.Dashboard">
 
@@ -191,8 +191,8 @@
 
 
                 <AuthorizeView Policy="@PermissionNames.ReportsRead">
-                    <MudNavLink Href="/admin/reportes" Icon="@Icons.Material.Outlined.Description">
-                        Reportes
+                    <MudNavLink Href="/report-manager/reports/review" Icon="@Icons.Material.Outlined.Description">
+                        Revisión de reportes
                     </MudNavLink>
                 </AuthorizeView>
 
@@ -302,7 +302,7 @@
 
                         Ocurrió un error al cargar esta sección.
 
-                        <MudLink Href="/admin"
+                        <MudLink Href="@homeUrl"
                                  Color="Color.Error">
                             Recargar administración
                         </MudLink>

@@ -105,6 +105,12 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
         return await store.GetMapAsync(publicOnly: false, all ? null : actor.UserId);
     }
 
+    public async Task<PageResult<ReportRow>> GetReviewPageAsync(ReviewStage stage, string search, int page)
+    {
+        await access.RequireReadAsync(await currentActor.GetAsync(), all: true);
+        return await store.GetPageAsync(null, page, stage, search);
+    }
+
     public async Task<PageResult<ReportRow>> GetPageAsync(bool all, int page)
     {
         var actor = await currentActor.GetAsync();

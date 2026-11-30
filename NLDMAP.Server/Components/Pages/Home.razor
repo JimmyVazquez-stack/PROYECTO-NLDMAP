@@ -30,7 +30,7 @@
                             <Authorized>
                                 <AuthorizeView Policy="@PermissionNames.Access" Context="staff">
                                     <Authorized>
-                                        <MudLink Href="/admin" Underline="Underline.Hover" Class="public-link">Administración</MudLink>
+                                        <MudLink Href="@NLDMAP.Server.Authentication.StaffHome.For(staff.User)" Underline="Underline.Hover" Class="public-link">Administración</MudLink>
                                     </Authorized>
                                     <NotAuthorized>
                                         <MudLink Href="/cuenta/perfil" Underline="Underline.Hover" Class="public-link">Mi cuenta</MudLink>

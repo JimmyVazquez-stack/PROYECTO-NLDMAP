@@ -1,0 +1,52 @@
+<MudPaper Class="pa-6" Outlined="true">
+    <MudText Typo="Typo.h5" HtmlTag="h2">Validación por secciones</MudText>
+    <MudText>Reporte @Review.Report.Id · Marca los campos incorrectos o aprueba la sección si todos sus datos son correctos.</MudText>
+    <MudStepper NonLinear="true" Ripple="true" ScrollableNavigation="true" @bind-ActiveIndex="step">
+        <ChildContent>
+            @foreach (var group in groups)
+            {
+                <MudStep Title="@group.Key" SecondaryText="@(approved.Contains(group.Key) ? "Aprobada" : group.Any(f => selected.Contains(f.Label)) ? "Requiere corrección" : "Pendiente")" @key="group.Key">
+                    @foreach (var field in group)
+                    {
+                        <MudCheckBox T="bool" Value="selected.Contains(field.Label)" ValueChanged="v => Select(group.Key, field.Label, v)"
+                                     Label="@($"{field.Label} · {Display(field.Value)}")" />
+                    }
+                    <MudButton Disabled="@(Busy || group.Any(f => selected.Contains(f.Label)) || approved.Contains(group.Key))"
+                               OnClick="() => approved.Add(group.Key)">Aprobar sección</MudButton>
+                </MudStep>
+            }
+            <MudStep Title="Resultado">
+                <MudText Typo="Typo.h6">Resultado de la revisión</MudText>
+                <MudText role="status">@approved.Count de @groups.Length secciones aprobadas. @selected.Count campos marcados para corrección.</MudText>
+                @foreach (var field in Review.Fields.Where(f => selected.Contains(f.Label)))
+                {
+                    <MudText>@field.Section · <strong>@field.Label</strong> · @Display(field.Value)</MudText>
+                }
+                @if (selected.Count > 0)
+                {
+                    <MudTextField T="string" Label="Motivo para el reportante" @bind-Value="reason" Immediate="true" Lines="3" MaxLength="2000" />
+                }
+            </MudStep>
+        </ChildContent>
+        <ActionContent>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudButton Disabled="Busy" OnClick="Cancel">Cancelar</MudButton>
+                <MudButton Disabled="@(Busy || step == 0)" OnClick="() => step--">Anterior</MudButton>
+                @if (step < groups.Length)
+                {
+                    <MudButton Color="Color.Primary" OnClick="() => step++">Siguiente</MudButton>
+                }
+                else if (selected.Count > 0)
+                {
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Busy || selected.Count == 0 || string.IsNullOrWhiteSpace(reason))"
+                               OnClick="Submit">Enviar solicitud de correcciones</MudButton>
+                }
+                else
+                {
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Busy || approved.Count != groups.Length)"
+                               OnClick="() => Approve.InvokeAsync(approved.ToArray())">Confirmar validación</MudButton>
+                }
+            </MudStack>
+        </ActionContent>
+    </MudStepper>
+</MudPaper>

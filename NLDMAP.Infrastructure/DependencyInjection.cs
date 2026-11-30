@@ -41,6 +41,7 @@ namespace NLDMAP.Infrastructure
             services.AddScoped<ReportAccess>();
             services.AddScoped<ReportCatalogs>();
             services.AddScoped<ReportService>();
+            services.AddScoped<ReviewModeration>();
 
             return services;
         }

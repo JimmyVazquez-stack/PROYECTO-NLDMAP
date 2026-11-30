@@ -62,7 +62,8 @@
 
         if (result.Succeeded)
         {
-            Navigation.NavigateTo("/admin", forceLoad: true, replace: true);
+            var principal = await SignInManager.CreateUserPrincipalAsync(user!);
+            Navigation.NavigateTo(NLDMAP.Server.Authentication.StaffHome.For(principal), forceLoad: true, replace: true);
             return;
         }
 

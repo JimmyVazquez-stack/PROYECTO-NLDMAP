@@ -24,9 +24,34 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
         }
     }
 
-    public async Task<PageResult<ReportRow>> GetPageAsync(string? authorId, int page)
+    public async Task<PageResult<ReportRow>> GetPageAsync(string? authorId, int page, ReviewStage? stage = null, string? search = null)
     {
         var filter = AuthorFilter(authorId);
+        if (stage.HasValue)
+        {
+            var f = Builders<BsonDocument>.Filter;
+            var state = "estadoRevision.codigo";
+            var reviewed = f.In(state, new[] { "aprobado", "rechazado", "revisado", "validado" })
+                | f.Regex("EstadoRevision", new BsonRegularExpression("^(aprobado|rechazado|revisado|validado)$", "i"));
+            var processing = f.In(state, new[] { "en_proceso", "en_revision", "necesita_correccion", "requiere_correccion" })
+                | f.Regex("EstadoRevision", new BsonRegularExpression("^(en proceso|en revisión|necesita corrección)$", "i"));
+            var published = f.Eq("estadoPublicacion", "publicado");
+            filter &= stage.Value switch
+            {
+                ReviewStage.Published => published,
+                ReviewStage.Reviewed => reviewed & !published,
+                ReviewStage.InProgress => processing & !published,
+                _ => !(reviewed | processing | published)
+            };
+            var fields = new[] { "folioInterno", "_id", "descripcionPersona.nombres", "descripcionPersona.primerApellido",
+                "descripcionPersona.segundoApellido", "descripcionPersona.apodos", "Persona.Nombres", "Persona.PrimerApellido",
+                "Persona.SegundoApellido", "Persona.Apodos" };
+            foreach (var word in (search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pattern = new BsonRegularExpression(System.Text.RegularExpressions.Regex.Escape(word), "i");
+                filter &= f.Or(fields.Select(field => f.Regex(field, pattern)));
+            }
+        }
         var total = checked((int)await reports.CountDocumentsAsync(filter));
         page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling((double)total / PageSize)));
         var documents = await reports.Aggregate().Match(filter)
@@ -42,7 +67,8 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
                 .Where(part => !string.IsNullOrWhiteSpace(part)));
             return new ReportRow(report.Id, report.RegistradoUtc, report.EstadoRevision,
                 name.Length > 0 ? name : report.Persona.Apodos ?? "Sin nombre registrado",
-                report.Ubicacion.Municipio, report.Ubicacion.Estado, report.Reportante?.NombreCompleto);
+                report.Ubicacion.Municipio, report.Ubicacion.Estado, report.Reportante?.NombreCompleto,
+                ReadText(document, "estadoPublicacion") == "publicado" ? "Publicado" : "Sin publicar");
         }).ToArray();
 
         return new PageResult<ReportRow>(rows, total, page, PageSize);

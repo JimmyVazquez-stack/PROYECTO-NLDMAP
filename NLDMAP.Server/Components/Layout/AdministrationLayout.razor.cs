@@ -10,6 +10,15 @@ public partial class AdministrationLayout
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    [CascadingParameter]
+    private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> Session { get; set; } = default!;
+
+    private string homeUrl = "/";
+    protected override async Task OnParametersSetAsync()
+    {
+        homeUrl = NLDMAP.Server.Authentication.StaffHome.For((await Session).User);
+    }
+
     private bool _drawerOpen = true;
 
     // Tema por defecto si todavía no existe preferencia guardada
