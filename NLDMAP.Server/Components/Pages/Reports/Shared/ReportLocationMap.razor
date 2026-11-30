@@ -88,5 +88,5 @@
     }
 
     public sealed record Radius(double Latitude, double Longitude, double Kilometers);
-    public sealed record Pin(double Latitude, double Longitude, string? Label = null, string? ContributionUrl = null);
+    public sealed record Pin(double Latitude, double Longitude, string? Label = null, string? ContributionUrl = null, bool IsMine = false);
 }

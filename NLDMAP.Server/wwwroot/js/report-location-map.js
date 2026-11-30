@@ -80,7 +80,6 @@ export function setPoints(element, pins, area) {
     const { L, map, search } = state;
     const sameArea = state.area?.latitude === area?.latitude &&
         state.area?.longitude === area?.longitude && state.area?.kilometers === area?.kilometers;
-    const previousArea = state.area;
     state.area = area;
     state.pins = pins;
     if (!sameArea) {
@@ -92,7 +91,7 @@ export function setPoints(element, pins, area) {
                 fillOpacity: 0.1, interactive: false
             }).addTo(search);
             L.circleMarker(center, { radius: 4, color: "#146daf", interactive: false }).addTo(search);
-            if (!previousArea) map.fitBounds(circle.getBounds(), { padding: [18, 18], maxZoom: 15 });
+            map.fitBounds(circle.getBounds(), { padding: [18, 18], maxZoom: 15 });
         }
     }
 
@@ -258,4 +257,13 @@ export function destroy(element) {
     state.canvas?.remove();
     state.map.remove();
     maps.delete(element);
+}
+
+export function getUserLocation() {
+    if (!navigator.geolocation) return null;
+    return new Promise(resolve => navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve([coords.latitude, coords.longitude]),
+        () => resolve(null),
+        { timeout: 10000, maximumAge: 60000 }
+    ));
 }

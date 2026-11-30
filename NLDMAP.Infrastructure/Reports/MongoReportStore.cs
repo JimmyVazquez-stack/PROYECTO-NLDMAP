@@ -121,11 +121,12 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
                 var owner = ReportDocument.ReadIdentifier(row, "idUsuario");
                 if (owner.Length == 0)
                     owner = ReportDocument.ReadIdentifier(row, "AutorId");
+                var isMine = contributorId is not null && string.Equals(owner, contributorId, StringComparison.OrdinalIgnoreCase);
                 var folio = contributorId is not null && owner.Length > 0 &&
-                    !string.Equals(owner, contributorId, StringComparison.OrdinalIgnoreCase)
+                    !isMine
                     ? ReadText(row, "folioInterno") : null;
                 points.Add(new ReportMapPoint(Math.Round(point.Latitud, 3), Math.Round(point.Longitud, 3),
-                    municipality, state, ContributionFolio: string.IsNullOrWhiteSpace(folio) ? null : folio));
+                    municipality, state, ContributionFolio: string.IsNullOrWhiteSpace(folio) ? null : folio, IsMine: isMine));
             }
             else
             {
@@ -134,7 +135,7 @@ public sealed class MongoReportStore(IMongoDatabase database) : IReportStore
                     ReadText(person, "primerApellido"), ReadText(person, "segundoApellido") }
                     .Where(part => !string.IsNullOrWhiteSpace(part)));
                 points.Add(new ReportMapPoint(point.Latitud, point.Longitud, municipality, state,
-                    name.Length == 0 ? null : name));
+                    name.Length == 0 ? null : name, IsMine: authorId is not null));
             }
         }
 
