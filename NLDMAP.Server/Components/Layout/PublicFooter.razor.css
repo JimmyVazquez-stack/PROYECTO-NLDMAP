@@ -1,0 +1,5 @@
+.public-footer {
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    border-top: 1px solid var(--mud-palette-divider);
+}

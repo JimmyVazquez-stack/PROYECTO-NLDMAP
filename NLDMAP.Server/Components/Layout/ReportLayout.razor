@@ -5,7 +5,7 @@
 
 <MudThemeProvider Theme="@Theme" IsDarkMode="false" />
 
-<MudLayout Style="background-color: var(--mud-palette-background-gray); color: var(--mud-palette-text-primary);">
+<MudLayout Style="display: flex; flex-direction: column; min-height: 100dvh; background-color: var(--mud-palette-background-gray); color: var(--mud-palette-text-primary);">
 
     <MudAppBar Style="background-color: var(--mud-palette-surface); color: var(--mud-palette-text-primary); border-bottom: 1px solid var(--mud-palette-divider);"
                Elevation="0"
@@ -37,8 +37,9 @@
 
     </MudAppBar>
 
-    <MudMainContent>
+    <MudMainContent Style="flex: 1;">
         @Body
     </MudMainContent>
+    <PublicFooter />
 
 </MudLayout>

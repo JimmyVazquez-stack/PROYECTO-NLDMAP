@@ -1,0 +1,14 @@
+.submissions { min-height: 100vh; background: #f2f6f5; color: #153632; font-family: Roboto, sans-serif; }
+header, section { background: white; }
+nav { min-height: 64px; padding: 0 2.5%; display: grid; grid-template-columns: 15% 67% auto; align-items: center; }
+nav a { color: inherit; font-weight: 700; }
+nav .brand { color: #07594f; font-size: 22px; }
+.account, .breadcrumb, h2 { font-size: 14px; }
+main { width: 90%; max-width: 1440px; margin: auto; padding: 22px 0 48px; }
+p { color: #425f5b; line-height: 1.5; }
+h1 { font-size: 32px; line-height: 1.25; margin: 8px 0; font-weight: 700; }
+section { margin-top: 26px; border-radius: 12px; }
+h2 { font-weight: 700; margin-bottom: 2px; }
+.actions { display: flex; justify-content: flex-end; margin: 30px 15px 0 0; }
+.actions ::deep button { background: #07594f; color: white; border-radius: 8px; width: 250px; min-height: 46px; justify-content: flex-start; text-transform: none; font-weight: 700; }
+#report-observations { margin-top: 16px; }

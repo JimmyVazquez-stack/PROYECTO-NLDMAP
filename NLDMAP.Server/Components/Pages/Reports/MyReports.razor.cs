@@ -6,6 +6,8 @@ namespace NLDMAP.Server.Components.Pages.Reports;
 
 public partial class MyReports
 {
+    private readonly MudTheme theme = NLDMAP.Server.Theming.NldmapTheme.CreatePublic();
+
     private static readonly CultureInfo MexicanSpanish =
         CultureInfo.GetCultureInfo("es-MX");
 
@@ -25,36 +27,15 @@ public partial class MyReports
         SearchStatus: "En búsqueda",
         Observation: "Ejemplo: precisa el lugar donde se vio por última vez a la persona.");
 
-    private SubmissionFilter activeFilter = SubmissionFilter.All;
     private bool showObservations;
-
-    private void ToggleFilter(SubmissionFilter filter)
-    {
-        activeFilter = activeFilter == filter ? SubmissionFilter.All : filter;
-
-        if (activeFilter == SubmissionFilter.Contributions)
-        {
-            showObservations = false;
-        }
-    }
 
     private void ToggleObservations()
     {
         showObservations = !showObservations;
     }
 
-    private Variant FilterVariant(SubmissionFilter filter) =>
-        activeFilter == filter ? Variant.Outlined : Variant.Text;
-
     private static string FormatDate(DateOnly date) =>
         date.ToString("d MMM yyyy", MexicanSpanish);
-
-    private enum SubmissionFilter
-    {
-        All,
-        Reports,
-        Contributions
-    }
 
     private sealed record ContributionSubmission(
         string Folio,

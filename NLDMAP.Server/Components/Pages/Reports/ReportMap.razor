@@ -1,3 +1,4 @@
+@page "/map"
 @page "/mapa"
 @layout ReportLayout
 @attribute [AllowAnonymous]
@@ -13,20 +14,27 @@
 
 <PageTitle>Mapa de reportes | Búsqueda Tlaxcala</PageTitle>
 
+<MudPopoverProvider />
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     <MudStack Spacing="3">
         <MudText Typo="Typo.h4" HtmlTag="h1">Mapa de reportes</MudText>
         <AuthorizeView>
             <Authorized>
                 <MudTabs ActivePanelIndex="@((int)scope)" ActivePanelIndexChanged="@(index => LoadAsync((MapScope)index))" aria-label="Reportes que se muestran">
-                    <MudTabPanel Text="Publicados" />
-                    <MudTabPanel Text="Mis reportes" />
+                    <MudTabPanel Text="Publicados">@MapContent</MudTabPanel>
+                    <MudTabPanel Text="Mis reportes">@MapContent</MudTabPanel>
                     <AuthorizeView Policy="@PermissionNames.ReportsRead" Context="staff">
-                        <MudTabPanel Text="Bandeja administrativa" />
+                        <MudTabPanel Text="Bandeja administrativa">@MapContent</MudTabPanel>
                     </AuthorizeView>
                 </MudTabs>
             </Authorized>
+            <NotAuthorized>@MapContent</NotAuthorized>
         </AuthorizeView>
+    </MudStack>
+</MudContainer>
+
+@code {
+    private RenderFragment MapContent => @<MudStack Spacing="3" Class="pt-3">
         <MudText Typo="Typo.body2">@ScopeDescription</MudText>
 
         @if (scope != MapScope.Personal)
@@ -100,10 +108,8 @@
                 }
             </MudPaper>
         }
-    </MudStack>
-</MudContainer>
+    </MudStack>;
 
-@code {
     private enum MapScope { Public, Personal, All }
 
     private MapScope scope;
