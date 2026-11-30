@@ -18,22 +18,6 @@ public partial class MyReports
         Type: "Avistamiento",
         Status: "Sin validar");
 
-    private static readonly ReportSubmission ExampleReport = new(
-        Folio: "NLD-DEMO-017",
-        PersonName: "Persona de ejemplo",
-        SubmittedOn: new DateOnly(2026, 11, 23),
-        ReviewStatus: "Necesita corrección",
-        PublicationStatus: "Sin publicar",
-        SearchStatus: "En búsqueda",
-        Observation: "Ejemplo: precisa el lugar donde se vio por última vez a la persona.");
-
-    private bool showObservations;
-
-    private void ToggleObservations()
-    {
-        showObservations = !showObservations;
-    }
-
     private static string FormatDate(DateOnly date) =>
         date.ToString("d MMM yyyy", MexicanSpanish);
 
@@ -43,13 +27,4 @@ public partial class MyReports
         DateOnly SubmittedOn,
         string Type,
         string Status);
-
-    private sealed record ReportSubmission(
-        string Folio,
-        string PersonName,
-        DateOnly SubmittedOn,
-        string ReviewStatus,
-        string PublicationStatus,
-        string SearchStatus,
-        string Observation);
 }

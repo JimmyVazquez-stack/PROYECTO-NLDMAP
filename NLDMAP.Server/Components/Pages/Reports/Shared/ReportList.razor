@@ -50,7 +50,7 @@
                 <MudTd DataLabel="Estado de revisión">@context.EstadoRevision</MudTd>
                 <MudTd DataLabel="Folio">@context.Id</MudTd>
                 <MudTd DataLabel="Acciones">
-                    <MudButton OnClick="() => OpenAsync(context.Id)" Disabled="Busy" Size="Size.Small">Ver detalle</MudButton>
+                    <MudButton OnClick="() => OpenAsync(context.Id)" Disabled="Busy" Size="Size.Small">@(All ? "Ver detalle" : "Ver reporte")</MudButton>
                 </MudTd>
             </RowTemplate>
             <NoRecordsContent>

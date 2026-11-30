@@ -1,10 +1,10 @@
-.submissions { min-height: 100vh; background: #f2f6f5; color: #153632; font-family: Roboto, sans-serif; }
+.submissions { display: flex; flex-direction: column; min-height: 100vh; background: #f2f6f5; color: #153632; font-family: Roboto, sans-serif; }
 header, section { background: white; }
 nav { min-height: 64px; padding: 0 2.5%; display: grid; grid-template-columns: 15% 67% auto; align-items: center; }
 nav a { color: inherit; font-weight: 700; }
 nav .brand { color: #07594f; font-size: 22px; }
 .account, .breadcrumb, h2 { font-size: 14px; }
-main { width: 90%; max-width: 1440px; margin: auto; padding: 22px 0 48px; }
+main { flex: 1; width: 90%; max-width: 1440px; margin: 0 auto; padding: 22px 0 48px; }
 p { color: #425f5b; line-height: 1.5; }
 h1 { font-size: 32px; line-height: 1.25; margin: 8px 0; font-weight: 700; }
 section { margin-top: 26px; border-radius: 12px; }
