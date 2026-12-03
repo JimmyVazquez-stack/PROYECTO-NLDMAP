@@ -26,6 +26,20 @@ public sealed class ReportGraphSync(
             MERGE (r)-[:SE_CLASIFICA_SEGUN]->(actual)
         )
 
+        WITH r, row
+        OPTIONAL MATCH (r)-[mencion:MENCIONA_VEHICULO]->(previo:Vehiculo {idReporte: row.idReporte})
+        WHERE row.vehiculo IS NULL
+        DELETE mencion
+        WITH DISTINCT r, row, previo
+        FOREACH (_ IN CASE WHEN previo IS NOT NULL AND NOT EXISTS { MATCH (previo)--() }
+                           THEN [1] ELSE [] END | DELETE previo)
+
+        WITH DISTINCT r, row
+        FOREACH (_ IN CASE WHEN row.vehiculo IS NULL THEN [] ELSE [1] END |
+            MERGE (v:Vehiculo {idReporte: row.idReporte})
+            SET v += row.vehiculo
+            MERGE (r)-[:MENCIONA_VEHICULO]->(v)
+        )
         RETURN count(*) AS procesados
         """;
 
@@ -35,7 +49,9 @@ public sealed class ReportGraphSync(
         var projection = Builders<BsonDocument>.Projection
             .Include("folioInterno")
             .Include("catalogos.circunstancia")
-            .Include("Hechos.Circunstancia");
+            .Include("Hechos.Circunstancia")
+            .Include("vehiculo")
+            .Include("DatosAdicionales");
         var documents = await reports.Find(FilterDefinition<BsonDocument>.Empty)
             .Project<BsonDocument>(projection).ToListAsync();
         if (documents.Count == 0)
@@ -53,7 +69,8 @@ public sealed class ReportGraphSync(
             {
                 ["idReporte"] = id,
                 ["folioInterno"] = folio,
-                ["tipoCircunstancia"] = type
+                ["tipoCircunstancia"] = type,
+                ["vehiculo"] = ReadVehicle(document)
             };
         }).ToArray();
 
@@ -76,6 +93,44 @@ public sealed class ReportGraphSync(
 
         return null;
     }
+
+    private static Dictionary<string, object?>? ReadVehicle(BsonDocument document)
+    {
+        var legacy = !document.Contains("vehiculo");
+        var section = legacy ? "DatosAdicionales" : "vehiculo";
+        if (document.GetValue(section, BsonNull.Value) is not BsonDocument vehicle)
+            return null;
+
+        string? Text(string current, string original)
+        {
+            var value = vehicle.GetValue(legacy ? original : current, BsonNull.Value);
+            return value is BsonString text && !string.IsNullOrWhiteSpace(text.Value) ? text.Value : null;
+        }
+
+        var brand = Text("marca", "MarcaVehiculo");
+        var model = Text("modelo", "ModeloVehiculo");
+        var color = Text("color", "ColorVehiculo");
+        var properties = new Dictionary<string, object?>
+        {
+            ["marca"] = brand,
+            ["modelo"] = model,
+            ["color"] = color,
+            ["colorHex"] = Text("colorHex", "ColorHexVehiculo"),
+            ["numeroPlaca"] = Text("numeroPlaca", "PlacaVehiculo"),
+            ["ano"] = vehicle.GetValue(legacy ? "AnoVehiculo" : "ano", BsonNull.Value)
+                is BsonInt32 year ? year.Value : (int?)null
+        };
+        if (properties.Values.All(value => value is null))
+            return null;
+
+        properties["marcaNormalizada"] = Normalize(brand);
+        properties["modeloNormalizado"] = Normalize(model);
+        properties["colorNormalizado"] = Normalize(color);
+        return properties;
+    }
+
+    private static string? Normalize(string? value) => value is null ? null :
+        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
 
     private static string ReadId(BsonValue value) => value switch
     {
