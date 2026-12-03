@@ -9,8 +9,9 @@ using NLDMAP.Application.Accounts;
 using NLDMAP.Application.Administration;
 using NLDMAP.Application.Security;
 using NLDMAP.Infrastructure.Identity;
+using NLDMAP.Server.Security.Authentication;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Api.Mobile;
 
 [ApiController]
 [Route("api/mobile/auth")]

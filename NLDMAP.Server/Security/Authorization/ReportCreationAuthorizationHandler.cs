@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NLDMAP.Application.Reports;
 using NLDMAP.Application.Security;
+using NLDMAP.Server.Security.Authentication;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Security.Authorization;
 
 public sealed class ReportCreationRequirement : IAuthorizationRequirement
 {

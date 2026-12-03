@@ -18,7 +18,7 @@
 
     @if (profile is null)
     {
-        <MudLink Href="/cuenta/entrar">Entrar con una cuenta pública</MudLink>
+        <MudLink Href="/Account/Public/Login">Entrar con una cuenta pública</MudLink>
     }
     else
     {
@@ -82,7 +82,7 @@
             </EditForm>
         }
     }
-    <form action="/cuenta/salir" method="post">
+    <form action="/Account/Public/Logout" method="post">
         <AntiforgeryToken />
         <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text">
             Cerrar sesión

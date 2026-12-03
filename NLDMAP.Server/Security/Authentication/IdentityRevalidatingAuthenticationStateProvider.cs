@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NLDMAP.Infrastructure.Identity;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Security.Authentication;
 
 public sealed class IdentityRevalidatingAuthenticationStateProvider(
     ILoggerFactory loggerFactory,

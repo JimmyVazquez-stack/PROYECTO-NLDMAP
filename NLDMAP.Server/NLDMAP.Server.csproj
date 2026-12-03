@@ -25,4 +25,9 @@
     <ProjectReference Include="..\NLDMAP.Infrastructure\NLDMAP.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Components\Pages\Admin\" />
+    <Folder Include="Components\Pages\Public\" />
+  </ItemGroup>
+
 </Project>

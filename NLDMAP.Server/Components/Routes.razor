@@ -18,18 +18,18 @@
                     else
                     {
                         <p>Inicia sesión con tu cuenta pública para crear reportes.</p>
-                        <a href="/cuenta/entrar" data-enhance-nav="false">Iniciar sesión</a>
+                        <a href="/Account/Public/Login" data-enhance-nav="false">Iniciar sesión</a>
                     }
                 }
                 else if (routeData.PageType == typeof(Pages.Reports.MyReports))
                 {
                     <p>Inicia sesión con tu cuenta pública para ver tus reportes.</p>
-                    <a href="/cuenta/entrar" data-enhance-nav="false">Iniciar sesión</a>
+                    <a href="/Account/Public/Login" data-enhance-nav="false">Iniciar sesión</a>
                 }
                 else
                 {
                     <p>No tienes acceso a esta página.</p>
-                    <a href="/Account/Login" data-enhance-nav="false">Ir al inicio de sesión administrativo</a>
+                    <a href="/Account/Admin/Login" data-enhance-nav="false">Ir al inicio de sesión administrativo</a>
                 }
             </NotAuthorized>
         </AuthorizeRouteView>

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NLDMAP.Application.Administration;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Security.Authentication;
 
 public sealed class CurrentActor(AuthenticationStateProvider authentication, IOptions<IdentityOptions> options) : ICurrentActor
 {

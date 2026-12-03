@@ -30,7 +30,7 @@
                             <Authorized>
                                 <AuthorizeView Policy="@PermissionNames.Access" Context="staff">
                                     <Authorized>
-                                        <MudLink Href="/admin" Underline="Underline.Hover" Class="public-link">Administración</MudLink>
+                                        <MudLink Href="/Admin" Underline="Underline.Hover" Class="public-link">Administración</MudLink>
                                     </Authorized>
                                     <NotAuthorized>
                                         <MudLink Href="/cuenta/perfil" Underline="Underline.Hover" Class="public-link">Mi cuenta</MudLink>
@@ -38,7 +38,7 @@
                                 </AuthorizeView>
                             </Authorized>
                             <NotAuthorized>
-                                <MudLink Href="/cuenta/entrar" Underline="Underline.Hover" Class="public-link">
+                                <MudLink Href="/Account/Public/Login" Underline="Underline.Hover" Class="public-link">
                                     Iniciar sesión
                                 </MudLink>
                                 <MudButton Href="/cuenta/registro" Variant="Variant.Filled" Color="Color.Primary"

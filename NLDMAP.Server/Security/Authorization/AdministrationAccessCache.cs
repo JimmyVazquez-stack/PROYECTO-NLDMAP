@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using NLDMAP.Application.Administration;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Security.Authorization;
 
 public sealed class AdministrationAccessCache(
     IMemoryCache cache,

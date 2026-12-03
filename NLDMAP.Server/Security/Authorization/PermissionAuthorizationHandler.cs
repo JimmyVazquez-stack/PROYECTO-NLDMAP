@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NLDMAP.Application.Administration;
 using NLDMAP.Application.Security;
+using NLDMAP.Server.Security.Authentication;
 
-namespace NLDMAP.Server.Authentication;
+namespace NLDMAP.Server.Security.Authorization;
 
 public sealed record PermissionRequirement(string Permission)
     : IAuthorizationRequirement;
