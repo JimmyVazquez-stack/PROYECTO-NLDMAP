@@ -29,6 +29,6 @@ internal static class AccountsEndpoints
         await signInManager.SignOutAsync();
 
         return Results.LocalRedirect(context.Request.Path.StartsWithSegments("/Account/Public")
-            ? "/Account/Public/Login" : "/Account/Admin/Login");
+            ? "/Account/Public/SignIn" : "/Account/Admin/SignIn");
     }
 }

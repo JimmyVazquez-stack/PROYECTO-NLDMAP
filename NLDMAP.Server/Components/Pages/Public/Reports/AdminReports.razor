@@ -1,0 +1,8 @@
+@using NLDMAP.Server.Components.Layout.Admin
+@page "/Admin/Reports"
+@layout AdministrationLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsRead)]
+
+<PageTitle>Reportes | NLDMAP</PageTitle>
+
+<ReportList Title="Reportes" All="true" />

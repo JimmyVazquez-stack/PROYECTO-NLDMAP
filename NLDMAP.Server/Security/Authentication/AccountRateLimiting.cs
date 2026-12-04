@@ -11,8 +11,7 @@ internal static class AccountRateLimiting
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 HttpMethods.IsPost(context.Request.Method) &&
-                (context.Request.Path.StartsWithSegments("/Account/Public") ||
-                 context.Request.Path.StartsWithSegments("/Account/Admin") ||
+                (context.Request.Path.StartsWithSegments("/Account") ||
                  context.Request.Path.StartsWithSegments("/api/mobile/auth"))
                     ? RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local", _ =>
                         new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })

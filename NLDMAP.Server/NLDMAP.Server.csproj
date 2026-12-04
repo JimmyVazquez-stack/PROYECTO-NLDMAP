@@ -26,8 +26,54 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Components\Pages\Admin\" />
-    <Folder Include="Components\Pages\Public\" />
+    <_ContentIncludedByDefault Remove="Components\Administration\OperationStatus.razor" />
+    <_ContentIncludedByDefault Remove="Components\Administration\Pager.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Accounts\UserDetails.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Accounts\Users.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\CatalogoAdmin.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\CatalogsList.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\EliminarOpcion.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\RegionCorporalCatalog.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\SepomexCatalog.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\TezCatalog.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Catalogs\TipoSenaCatalog.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Audit\Audit.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Citizen\Profile.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Citizen\Register.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Citizen\SignIn.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Components\Pages\Admin\Accounts\UserDetails.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Accounts\Users.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\AcceptInvitation.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\AccessDenied.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\ForgotPassword.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\Login.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\LoginPanel.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Account\Pages\ResetPassword.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Audit\Audit.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\CatalogoAdmin.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\CatalogsList.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\EliminarOpcion.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\RegionCorporalCatalog.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\SepomexCatalog.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\TezCatalog.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Catalogs\TipoSenaCatalog.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Invitations\Invitations.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Roles\Roles.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Citizen\Profile.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Citizen\Register.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Citizen\SignIn.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\AdminReports.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\CreateReport.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\MyReports.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\OptionalReportFields.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportCatalogSelect.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportDetails.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportList.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportLocationMap.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportMap.razor" />
   </ItemGroup>
 
 </Project>
