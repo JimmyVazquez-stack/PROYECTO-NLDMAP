@@ -1,0 +1,38 @@
+@using NLDMAP.Application.Reports
+<MudStack Spacing="3">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Vista previa de publicación</MudText>
+    <MudText>Verifica la ficha que verá el público antes de autorizar su difusión.</MudText>
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudPaper Class="pa-6" Outlined="true">
+                <MudStack Spacing="2">
+                    <MudText Typo="Typo.h6">Ficha pública</MudText>
+                    <div><strong>Persona buscada</strong><p>@string.Join(" ", new[] { Review.Report.Persona.Nombres, Review.Report.Persona.PrimerApellido, Review.Report.Persona.SegundoApellido }.Where(s => !string.IsNullOrWhiteSpace(s)))</p></div>
+                    <div><strong>Folio público</strong><p>@Review.Report.Id</p></div>
+                    <div><strong>Lugar y fecha de los hechos</strong><p>@string.Join(" · ", new[] { Review.Report.Ubicacion.Municipio, Review.Report.Ubicacion.Estado, Review.Report.Hechos.Fecha?.ToString("dd/MM/yyyy") }.Where(s => !string.IsNullOrWhiteSpace(s)))</p></div>
+                    @if (!string.IsNullOrWhiteSpace(Review.PublicDescription))
+                    {
+                        <div><strong>Información pública</strong><p>@Review.PublicDescription</p></div>
+                    }
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-6" Outlined="true">
+                <MudStack Spacing="3">
+                    <MudText Typo="Typo.h6">Autorizar publicación</MudText>
+                    <div><strong>Revisión del contenido</strong><p>@Review.Report.EstadoRevision</p></div>
+                    <div><strong>Autorización de difusión</strong><p>@(Review.Report.AutorizaPublicacion ? "Confirmada" : "Sin autorización")</p></div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || !Review.Validated || !Review.Report.AutorizaPublicacion)" OnClick="Publish">Publicar reporte</MudButton>
+                    <MudButton Disabled="Busy" OnClick="Back">Volver al reporte</MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudStack>
+@code {
+    [Parameter, EditorRequired] public ReviewDecision Review { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback Publish { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+}

@@ -61,7 +61,7 @@ public sealed class AccountLifecycle(IServiceScopeFactory scopeFactory, AccountE
         var isCitizen = RoleNames.IsCitizenAccount(await users.GetRolesAsync(user));
         if (isCitizen != (audience == AccountAudience.Citizen)) return;
 
-        var path = isCitizen ? "cuenta/restablecer" : "Account/ResetPassword";
+        var path = isCitizen ? "Account/Public/ResetPassword" : "Account/ResetPassword";
         var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await users.GeneratePasswordResetTokenAsync(user)));
         try
         {

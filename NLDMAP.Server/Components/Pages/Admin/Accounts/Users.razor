@@ -27,6 +27,12 @@
 
     <MudPaper Class="pa-4" Elevation="1">
         <EditForm Model="filters" OnValidSubmit="SearchAsync" FormName="user-filters">
+            <div class="section-heading">
+                <h2>Filtrar usuarios</h2>
+                <MudButton OnClick="ResetFiltersAsync" Size="Size.Small" StartIcon="@Icons.Material.Outlined.FilterAltOff" Disabled="Busy">
+                    Limpiar filtros
+                </MudButton>
+            </div>
             <MudGrid Spacing="2" Class="align-center">
                 <MudItem xs="12" md="5">
                     <MudTextField T="string" Label="Nombre o correo" Variant="Variant.Outlined"
@@ -144,6 +150,13 @@
 
     private Task SearchAsync() =>
         RunAsync(() => LoadUsersAsync(new UserQuery(filters.Search, filters.IsActive, filters.RoleId)));
+
+    private Task ResetFiltersAsync()
+    {
+        filters.Search = filters.RoleId = "";
+        filters.IsActive = null;
+        return SearchAsync();
+    }
 
     private Task ChangePageAsync(int page) =>
         RunAsync(() => LoadUsersAsync(appliedQuery with { Page = page }));

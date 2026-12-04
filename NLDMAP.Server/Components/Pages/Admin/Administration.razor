@@ -87,8 +87,7 @@
     {
         <MudGrid Spacing="3">
 
-            @foreach (var module in modules.Where(
-                module => access.Allows(module.Permission)))
+            @foreach (var module in VisibleModules(access))
             {
                 <MudItem xs="12" sm="6" lg="4">
 
@@ -165,6 +164,17 @@
     // =====================================
     // MÓDULOS DEL SISTEMA
     // =====================================
+
+    private static IEnumerable<(string Name, string Description, string Url, string Icon)> VisibleModules(AdminAccess access)
+    {
+        var read = access.Allows(PermissionNames.ReportsRead);
+        if (read || access.Allows(PermissionNames.ReportsAnalyze))
+            yield return ("Reportes", "Consulta los reportes y las herramientas disponibles para tu cuenta.",
+                read ? "/Admin/Reports" : "/admin/analisis/reportes", Icons.Material.Outlined.Description);
+
+        foreach (var module in modules.Where(module => access.Allows(module.Permission)))
+            yield return (module.Name, module.Description, module.Url, module.Icon);
+    }
 
     private static readonly (
         string Name,

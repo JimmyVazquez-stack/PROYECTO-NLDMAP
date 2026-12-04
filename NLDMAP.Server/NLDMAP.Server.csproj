@@ -65,14 +65,14 @@
     <AdditionalFiles Include="Components\Pages\Public\Citizen\Profile.razor" />
     <AdditionalFiles Include="Components\Pages\Public\Citizen\Register.razor" />
     <AdditionalFiles Include="Components\Pages\Public\Citizen\SignIn.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\AdminReports.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\CreateReport.razor" />
+    <AdditionalFiles Include="Components\Pages\Admin\Reports\Review\AdminReports.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\Creation\CreateReport.razor" />
     <AdditionalFiles Include="Components\Pages\Public\Reports\MyReports.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\OptionalReportFields.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportCatalogSelect.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportDetails.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportList.razor" />
-    <AdditionalFiles Include="Components\Pages\Public\Reports\ReportLocationMap.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\Creation\OptionalReportFields.razor" />
+    <AdditionalFiles Include="Components\Pages\Public\Reports\Creation\ReportCatalogSelect.razor" />
+    <AdditionalFiles Include="Components\Reports\Shared\ReportDetails.razor" />
+    <AdditionalFiles Include="Components\Reports\Shared\ReportList.razor" />
+    <AdditionalFiles Include="Components\Reports\Shared\ReportLocationMap.razor" />
     <AdditionalFiles Include="Components\Pages\Public\Reports\ReportMap.razor" />
   </ItemGroup>
 

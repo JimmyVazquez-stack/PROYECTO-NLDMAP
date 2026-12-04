@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Identity;
 using NLDMAP.Infrastructure.Identity;
 using NLDMAP.Application.Security;
@@ -18,18 +19,17 @@ internal static class AccountCookies
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Events.OnRedirectToLogin = context =>
             {
-                var path = context.Request.Path;
-                var citizenPage = path.StartsWithSegments("/Account/Public");
+                var citizenPage = IsPublicPage(context.HttpContext);
                 context.Response.Redirect(citizenPage ? "/Account/Public/SignIn" : context.RedirectUri);
                 return Task.CompletedTask;
             };
             options.Events.OnRedirectToAccessDenied = async context =>
             {
-                if (context.Request.Path.StartsWithSegments("/Reports"))
+                if (IsPublicPage(context.HttpContext))
                 {
                     var authorization = context.HttpContext.RequestServices.GetRequiredService<IAuthorizationService>();
                     var staff = await authorization.AuthorizeAsync(context.HttpContext.User, PermissionNames.Access);
-                    context.Response.Redirect(staff.Succeeded ? context.RedirectUri : "/Account/Public/SignIn");
+                    context.Response.Redirect(staff.Succeeded ? context.RedirectUri : "/Account/Profile");
                     return;
                 }
                 context.Response.Redirect(context.RedirectUri);
@@ -43,5 +43,12 @@ internal static class AccountCookies
                 if (user == null || !user.IsActive) context.RejectPrincipal();
             };
         });
+    }
+
+    private static bool IsPublicPage(HttpContext context)
+    {
+        var page = context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type;
+        return context.Request.Path.StartsWithSegments("/Account/Public") ||
+            page?.Namespace?.StartsWith("NLDMAP.Server.Components.Pages.Public.", StringComparison.Ordinal) == true;
     }
 }

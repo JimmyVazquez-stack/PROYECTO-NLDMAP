@@ -1,11 +1,13 @@
 @page "/Reports/Create"
+@page "/reportes/crear"
+@layout ReportLayout
 @attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
+@using NLDMAP.Server.Components.Reports.Shared
 @using NLDMAP.Domain.Catalogs
 @using NLDMAP.Application.Reports
 
 <PageTitle>Crear reporte nuevo | Búsqueda Tlaxcala</PageTitle>
 
-<MudPopoverProvider />
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <MudStack Spacing="3">
         <MudText Typo="Typo.h4" HtmlTag="h1">Crear reporte nuevo</MudText>
@@ -30,7 +32,7 @@
         {
             <MudAlert Severity="Severity.Success" role="status">Reporte guardado. Folio: <strong>@folio</strong></MudAlert>
             <MudStack Row="true" Wrap="Wrap.Wrap">
-                <MudButton Href="/reportes/mis-reportes" Color="Color.Primary" Variant="Variant.Filled">Ver mis reportes</MudButton>
+                <MudButton Href="/Reports/MyReports" Color="Color.Primary" Variant="Variant.Filled">Ver mis reportes</MudButton>
                 <MudButton Href="/">Volver al inicio</MudButton>
             </MudStack>
         }
@@ -42,6 +44,7 @@
                     <ChildContent>
                         <MudStep Title="Persona">
                             <MudStack Spacing="3" Class="py-4">
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Identificación de la persona</MudText>
                                 <MudGrid>
                                     <MudItem xs="12" sm="4"><MudTextField T="string" Label="Nombre(s)" @bind-Value="input.Nombres" Immediate="true" MaxLength="120" Variant="Variant.Outlined" /></MudItem>
                                     <MudItem xs="12" sm="4"><MudTextField T="string" Label="Primer apellido" @bind-Value="input.PrimerApellido" MaxLength="120" Variant="Variant.Outlined" /></MudItem>
@@ -61,117 +64,124 @@
                                         <MudItem xs="12" sm="6"><ReportCatalogSelect Label="Ocupación" Options="catalog.Ocupaciones" @bind-Value="input.OcupacionId" /></MudItem>
                                     </MudGrid>
                                 </OptionalReportFields>
-                                <MudText Typo="Typo.h6">Rasgos físicos y vestimenta</MudText>
-                                <MudGrid>
-                                    <MudItem xs="12" sm="4">
-                                        <MudNumericField T="int?" Label="Estatura (cm)" @bind-Value="input.EstaturaCm"
-                                                         Placeholder="Ej. 170" HideSpinButtons="true" Variant="Variant.Outlined" />
-                                    </MudItem>
-                                    <MudItem xs="12" sm="4">
-                                        <ReportCatalogSelect Label="Tez" Options="catalog.Tonos" @bind-Value="input.TezId" />
-                                    </MudItem>
-                                    <MudItem xs="12" sm="4">
-                                        <ReportCatalogSelect Label="Complexión" Options="catalog.Complexiones" @bind-Value="input.ComplexionId" />
-                                    </MudItem>
-                                </MudGrid>
-                                <MudStack Spacing="2">
-                                    <MudText Typo="Typo.subtitle1">Cabello</MudText>
-                                    @if (input.Cabello is { } cabello)
-                                    {
-                                        <MudPaper @key="cabello" Outlined="true" Class="pa-3">
-                                            <MudStack Spacing="2">
-                                                <ReportCatalogSelect Label="Tipo de cabello" Options="catalog.TiposCabello" @bind-Value="cabello.TipoId" />
-                                                @if (cabello.TipoId.HasValue)
+                                <details class="form-disclosure">
+                                    <summary>Rasgos físicos, vestimenta y señas particulares</summary>
+                                    <div class="form-disclosure-body">
+                                        <MudGrid>
+                                            <MudItem xs="12" sm="4">
+                                                <MudNumericField T="int?" Label="Estatura (cm)" @bind-Value="input.EstaturaCm"
+                                                                 Placeholder="Ej. 170" HideSpinButtons="true" Variant="Variant.Outlined" />
+                                            </MudItem>
+                                            <MudItem xs="12" sm="4">
+                                                <ReportCatalogSelect Label="Tez" Options="catalog.Tonos" @bind-Value="input.TezId" />
+                                            </MudItem>
+                                            <MudItem xs="12" sm="4">
+                                                <ReportCatalogSelect Label="Complexión" Options="catalog.Complexiones" @bind-Value="input.ComplexionId" />
+                                            </MudItem>
+                                        </MudGrid>
+                                        <MudStack Spacing="2">
+                                            <MudText Typo="Typo.subtitle1">Cabello</MudText>
+                                            @if (input.Cabello is { } cabello)
+                                            {
+                                                <MudPaper @key="cabello" Outlined="true" Class="pa-3">
+                                                    <MudStack Spacing="2">
+                                                        <ReportCatalogSelect Label="Tipo de cabello" Options="catalog.TiposCabello" @bind-Value="cabello.TipoId" />
+                                                        @if (cabello.TipoId.HasValue)
+                                                        {
+                                                            <MudTextField T="string" Label="Detalle del cabello (opcional)" @bind-Value="cabello.Detalle"
+                                                                          Placeholder="Ej. teñido de morado" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
+                                                        }
+                                                        <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Cabello = null)">Quitar tipo de cabello</MudButton>
+                                                    </MudStack>
+                                                </MudPaper>
+                                            }
+                                            else
+                                            {
+                                                <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                                                           Disabled="@(catalog.TiposCabello.Count == 0)" OnClick="@(() => input.Cabello = new())">Agregar tipo de cabello</MudButton>
+                                            }
+                                        </MudStack>
+                                        <MudStack Spacing="2">
+                                            <MudText Typo="Typo.subtitle1">Calzado</MudText>
+                                            @if (input.Calzado is { } calzado)
+                                            {
+                                                <MudPaper @key="calzado" Outlined="true" Class="pa-3">
+                                                    <MudStack Spacing="2">
+                                                        <ReportCatalogSelect Label="Tipo de calzado" Options="catalog.TiposCalzado" @bind-Value="calzado.TipoId" />
+                                                        @if (calzado.TipoId.HasValue)
+                                                        {
+                                                            <MudTextField T="string" Label="Detalle del calzado (opcional)" @bind-Value="calzado.Detalle"
+                                                                          Placeholder="Ej. tenis blancos con agujetas rojas" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
+                                                        }
+                                                        <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Calzado = null)">Quitar tipo de calzado</MudButton>
+                                                    </MudStack>
+                                                </MudPaper>
+                                            }
+                                            else
+                                            {
+                                                <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                                                           Disabled="@(catalog.TiposCalzado.Count == 0)" OnClick="@(() => input.Calzado = new())">Agregar tipo de calzado</MudButton>
+                                            }
+                                        </MudStack>
+                                        <MudStack Spacing="2">
+                                            <MudText Typo="Typo.subtitle1">Ropa</MudText>
+                                            @foreach (var prenda in input.Prendas)
+                                            {
+                                                <MudPaper @key="prenda" Outlined="true" Class="pa-3">
+                                                    <MudStack Spacing="2">
+                                                        <ReportCatalogSelect Label="Tipo de prenda" Options="catalog.TiposPrenda" @bind-Value="prenda.TipoId" />
+                                                        @if (prenda.TipoId.HasValue)
+                                                        {
+                                                            <MudTextField T="string" Label="Detalle de la prenda (opcional)" @bind-Value="prenda.Detalle"
+                                                                          Placeholder="Ej. negra con franjas blancas" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
+                                                        }
+                                                        <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Prendas.Remove(prenda))">Quitar prenda</MudButton>
+                                                    </MudStack>
+                                                </MudPaper>
+                                            }
+                                            <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                                                       Disabled="@(catalog.TiposPrenda.Count == 0)" OnClick="@(() => input.Prendas.Add(new()))">Agregar prenda</MudButton>
+                                        </MudStack>
+                                        <MudStack Spacing="2">
+                                            <MudText Typo="Typo.subtitle1">Señas particulares</MudText>
+                                            @foreach (var sena in input.Senas)
+                                            {
+                                                <MudPaper @key="sena" Outlined="true" Class="pa-3">
+                                                    <MudStack Spacing="2">
+                                                        <ReportCatalogSelect Label="Tipo de seña particular" Options="catalog.TiposSena" @bind-Value="sena.TipoId" />
+                                                        @if (sena.TipoId.HasValue)
+                                                        {
+                                                            <ReportCatalogSelect Label="Región corporal (opcional)" Options="catalog.RegionesCorporales" @bind-Value="sena.RegionId" />
+                                                            <MudTextField T="string" Label="Detalle de la seña (opcional)" @bind-Value="sena.Detalle"
+                                                                          Placeholder="Ej. tatuaje con diseño de rosa" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
+                                                        }
+                                                        <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Senas.Remove(sena))">Quitar seña</MudButton>
+                                                    </MudStack>
+                                                </MudPaper>
+                                            }
+                                            <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                                                       Disabled="@(catalog.TiposSena.Count == 0)" OnClick="@(() => input.Senas.Add(new()))">Agregar seña</MudButton>
+                                        </MudStack>
+                                        <OptionalReportFields Label="discapacidades" @bind-Added="hasDisabilities" OnRemove="@(() => input.DiscapacidadesIds = [])"
+                                                              Disabled="@(catalog.Discapacidades.Count == 0)">
+                                            <MudSelect T="Guid" Label="Discapacidades" Variant="Variant.Outlined" Clearable="true"
+                                                       MultiSelection="true" @bind-SelectedValues="input.DiscapacidadesIds" ToStringFunc="DisabilityName">
+                                                @foreach (var disability in catalog.Discapacidades)
                                                 {
-                                                    <MudTextField T="string" Label="Detalle del cabello (opcional)" @bind-Value="cabello.Detalle"
-                                                                  Placeholder="Ej. teñido de morado" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
+                                                    <MudSelectItem T="Guid" Value="disability.Id">@disability.Nombre</MudSelectItem>
                                                 }
-                                                <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Cabello = null)">Quitar tipo de cabello</MudButton>
-                                            </MudStack>
-                                        </MudPaper>
-                                    }
-                                    else
-                                    {
-                                        <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
-                                                   Disabled="@(catalog.TiposCabello.Count == 0)" OnClick="@(() => input.Cabello = new())">Agregar tipo de cabello</MudButton>
-                                    }
-                                </MudStack>
-                                <MudStack Spacing="2">
-                                    <MudText Typo="Typo.subtitle1">Calzado</MudText>
-                                    @if (input.Calzado is { } calzado)
-                                    {
-                                        <MudPaper @key="calzado" Outlined="true" Class="pa-3">
-                                            <MudStack Spacing="2">
-                                                <ReportCatalogSelect Label="Tipo de calzado" Options="catalog.TiposCalzado" @bind-Value="calzado.TipoId" />
-                                                @if (calzado.TipoId.HasValue)
-                                                {
-                                                    <MudTextField T="string" Label="Detalle del calzado (opcional)" @bind-Value="calzado.Detalle"
-                                                                  Placeholder="Ej. tenis blancos con agujetas rojas" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
-                                                }
-                                                <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Calzado = null)">Quitar tipo de calzado</MudButton>
-                                            </MudStack>
-                                        </MudPaper>
-                                    }
-                                    else
-                                    {
-                                        <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
-                                                   Disabled="@(catalog.TiposCalzado.Count == 0)" OnClick="@(() => input.Calzado = new())">Agregar tipo de calzado</MudButton>
-                                    }
-                                </MudStack>
-                                <MudStack Spacing="2">
-                                    <MudText Typo="Typo.subtitle1">Ropa</MudText>
-                                    @foreach (var prenda in input.Prendas)
-                                    {
-                                        <MudPaper @key="prenda" Outlined="true" Class="pa-3">
-                                            <MudStack Spacing="2">
-                                                <ReportCatalogSelect Label="Tipo de prenda" Options="catalog.TiposPrenda" @bind-Value="prenda.TipoId" />
-                                                @if (prenda.TipoId.HasValue)
-                                                {
-                                                    <MudTextField T="string" Label="Detalle de la prenda (opcional)" @bind-Value="prenda.Detalle"
-                                                                  Placeholder="Ej. negra con franjas blancas" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
-                                                }
-                                                <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Prendas.Remove(prenda))">Quitar prenda</MudButton>
-                                            </MudStack>
-                                        </MudPaper>
-                                    }
-                                    <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
-                                               Disabled="@(catalog.TiposPrenda.Count == 0)" OnClick="@(() => input.Prendas.Add(new()))">Agregar prenda</MudButton>
-                                </MudStack>
-                                <MudStack Spacing="2">
-                                    <MudText Typo="Typo.subtitle1">Señas particulares</MudText>
-                                    @foreach (var sena in input.Senas)
-                                    {
-                                        <MudPaper @key="sena" Outlined="true" Class="pa-3">
-                                            <MudStack Spacing="2">
-                                                <ReportCatalogSelect Label="Tipo de seña particular" Options="catalog.TiposSena" @bind-Value="sena.TipoId" />
-                                                @if (sena.TipoId.HasValue)
-                                                {
-                                                    <ReportCatalogSelect Label="Región corporal (opcional)" Options="catalog.RegionesCorporales" @bind-Value="sena.RegionId" />
-                                                    <MudTextField T="string" Label="Detalle de la seña (opcional)" @bind-Value="sena.Detalle"
-                                                                  Placeholder="Ej. tatuaje con diseño de rosa" Immediate="true" MaxLength="@ReportInput.TraitDetailMaxLength" Variant="Variant.Outlined" />
-                                                }
-                                                <MudButton Class="align-self-start" Size="Size.Small" OnClick="@(() => input.Senas.Remove(sena))">Quitar seña</MudButton>
-                                            </MudStack>
-                                        </MudPaper>
-                                    }
-                                    <MudButton Class="align-self-start" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
-                                               Disabled="@(catalog.TiposSena.Count == 0)" OnClick="@(() => input.Senas.Add(new()))">Agregar seña</MudButton>
-                                </MudStack>
-                                <OptionalReportFields Label="discapacidades" @bind-Added="hasDisabilities" OnRemove="@(() => input.DiscapacidadesIds = [])"
-                                                      Disabled="@(catalog.Discapacidades.Count == 0)">
-                                    <MudSelect T="Guid" Label="Discapacidades" Variant="Variant.Outlined" Clearable="true"
-                                               MultiSelection="true" @bind-SelectedValues="input.DiscapacidadesIds" ToStringFunc="DisabilityName">
-                                        @foreach (var disability in catalog.Discapacidades)
-                                        {
-                                            <MudSelectItem T="Guid" Value="disability.Id">@disability.Nombre</MudSelectItem>
-                                        }
-                                    </MudSelect>
-                                </OptionalReportFields>
+                                            </MudSelect>
+                                        </OptionalReportFields>
+                                    </div>
+                                </details>
                             </MudStack>
                         </MudStep>
 
                         <MudStep Title="Hechos">
                             <MudStack Spacing="3" Class="py-4">
+                                <MudTextField T="string" Label="Descripción de los hechos" @bind-Value="input.DescripcionHechos"
+                                              Immediate="true" Required="true" Lines="5" MaxLength="4000" Variant="Variant.Outlined" />
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Circunstancia y fechas</MudText>
                                 <OptionalReportFields Label="circunstancia" @bind-Added="hasCircumstance" OnRemove="@(() => input.CircunstanciaId = null)" Disabled="@(catalog.Circunstancias.Count == 0)">
                                     <ReportCatalogSelect Label="Circunstancia" Options="catalog.Circunstancias" @bind-Value="input.CircunstanciaId" />
                                 </OptionalReportFields>
@@ -182,8 +192,6 @@
                                         <MudItem xs="12" sm="4"><MudDatePicker Label="Fecha en que se percató" @bind-Date="input.FechaDeteccion" MaxDate="@DateTime.Today" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Clearable="true" /></MudItem>
                                     </MudGrid>
                                 </OptionalReportFields>
-                                <MudTextField T="string" Label="Descripción de los hechos" @bind-Value="input.DescripcionHechos"
-                                              Immediate="true" Required="true" Lines="5" MaxLength="4000" Variant="Variant.Outlined" />
                             </MudStack>
                         </MudStep>
 
@@ -289,49 +297,54 @@
 
                         <MudStep Title="Revisión">
                             <MudStack Spacing="3" Class="py-4">
-                                <MudText><strong>Persona reportada:</strong> @ReviewName</MudText>
-                                <MudText><strong>Quién reporta:</strong> @JoinKnown(" · ", account.NombreCompleto, account.Correo, account.Telefono)</MudText>
-                                @if (input.EstaturaCm is { } height)
-                                {
-                                    <MudText><strong>Estatura</strong> @height cm</MudText>
-                                }
-                                @if (catalog.Complexiones.FirstOrDefault(option => option.Id == input.ComplexionId) is { } complexion)
-                                {
-                                    <MudText><strong>Complexión</strong> @complexion.Nombre</MudText>
-                                }
-                                @if (reviewPhysicalTraits is { } traits)
-                                {
-                                    <MudText Style="white-space: pre-wrap"><strong>Rasgos físicos y vestimenta</strong><br />@traits</MudText>
-                                }
-                                <MudText><strong>Hechos:</strong> @input.DescripcionHechos</MudText>
-                                <MudText><strong>Ubicación:</strong> @ReviewLocation</MudText>
-                                @if (input.Latitud is { } lat && input.Longitud is { } lng)
-                                {
-                                    <MudText><strong>Coordenadas:</strong> @lat.ToString("F6"), @lng.ToString("F6")</MudText>
-                                }
-                                @if (catalog.Parentescos.FirstOrDefault(option => option.Id == input.ParentescoReportanteId) is { } reporterRelationship)
-                                {
-                                    <MudText><strong>Vínculo de quien reporta</strong> @reporterRelationship.Nombre</MudText>
-                                }
-                                @if (catalog.Parentescos.FirstOrDefault(option => option.Id == input.ParentescoPersonaRelacionadaId) is { } involvedRelationship)
-                                {
-                                    <MudText><strong>Vínculo de la persona involucrada</strong> @involvedRelationship.Nombre</MudText>
-                                }
-                                @if (reviewVehicle is { } vehicle)
-                                {
-                                    <MudText><strong>Vehículo</strong> @vehicle</MudText>
-                                }
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Resumen del reporte</MudText>
+                                <dl class="form-summary">
+                                    <div><dt>Persona reportada</dt><dd>@ReviewName</dd></div>
+                                    <div><dt>Quién reporta</dt><dd>@JoinKnown(" · ", account.NombreCompleto, account.Correo, account.Telefono)</dd></div>
+                                    @if (input.EstaturaCm is { } height)
+                                    {
+                                        <div><dt>Estatura</dt><dd>@height cm</dd></div>
+                                    }
+                                    @if (catalog.Complexiones.FirstOrDefault(option => option.Id == input.ComplexionId) is { } complexion)
+                                    {
+                                        <div><dt>Complexión</dt><dd>@complexion.Nombre</dd></div>
+                                    }
+                                    @if (reviewPhysicalTraits is { } traits)
+                                    {
+                                        <div><dt>Rasgos físicos y vestimenta</dt><dd>@traits</dd></div>
+                                    }
+                                    <div><dt>Hechos</dt><dd>@input.DescripcionHechos</dd></div>
+                                    <div><dt>Ubicación</dt><dd>@ReviewLocation</dd></div>
+                                    @if (input.Latitud is { } lat && input.Longitud is { } lng)
+                                    {
+                                        <div><dt>Coordenadas</dt><dd>@lat.ToString("F6"), @lng.ToString("F6")</dd></div>
+                                    }
+                                    @if (catalog.Parentescos.FirstOrDefault(option => option.Id == input.ParentescoReportanteId) is { } reporterRelationship)
+                                    {
+                                        <div><dt>Vínculo de quien reporta</dt><dd>@reporterRelationship.Nombre</dd></div>
+                                    }
+                                    @if (catalog.Parentescos.FirstOrDefault(option => option.Id == input.ParentescoPersonaRelacionadaId) is { } involvedRelationship)
+                                    {
+                                        <div><dt>Vínculo de la persona involucrada</dt><dd>@involvedRelationship.Nombre</dd></div>
+                                    }
+                                    @if (reviewVehicle is { } vehicle)
+                                    {
+                                        <div><dt>Vehículo</dt><dd>@vehicle</dd></div>
+                                    }
+                                </dl>
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Permisos de difusión</MudText>
                                 <MudCheckBox T="bool" @bind-Value="input.AutorizaPublicacion" Label="Autorizo la publicación de la ficha tras la revisión" />
                                 <MudCheckBox T="bool" @bind-Value="input.MantenerAnonimato" Label="Mantener anónima mi identidad al público" />
                             </MudStack>
                         </MudStep>
                     </ChildContent>
                     <ActionContent Context="stepper">
-                        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                        <div class="wizard-actions">
+                            <span class="step-count">Paso @(activeStep + 1) de @(ReviewStep + 1)</span>
                             <MudButton Disabled="@(activeStep == 0 || saving)" OnClick="() => stepper.PreviousStepAsync()">Atrás</MudButton>
                             <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(saving || searchingPostal)"
                                        OnClick="() => stepper.NextStepAsync()">@(activeStep == ReviewStep ? "Guardar reporte" : "Continuar")</MudButton>
-                        </MudStack>
+                        </div>
                     </ActionContent>
                 </MudStepper>
             </MudPaper>

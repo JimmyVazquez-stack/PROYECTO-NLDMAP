@@ -10,6 +10,8 @@ using NLDMAP.Infrastructure.Administration;
 using NLDMAP.Infrastructure.Catalogs;
 using NLDMAP.Infrastructure.Reports;
 using NLDMAP.Application.Reports;
+using NLDMAP.Application.Reports.Contributions;
+using NLDMAP.Infrastructure.Reports.Graph;
 
 namespace NLDMAP.Infrastructure
 {
@@ -41,6 +43,11 @@ namespace NLDMAP.Infrastructure
             services.AddScoped<ReportAccess>();
             services.AddScoped<ReportCatalogs>();
             services.AddScoped<ReportService>();
+            services.AddSingleton<ISightingStore, MongoSightingStore>();
+            services.AddScoped<SightingService>();
+            services.AddSingleton<IReportReviewStore, MongoReportReviewStore>();
+            services.AddScoped<ReviewModeration>();
+            services.AddReportGraph(configuration);
 
             return services;
         }

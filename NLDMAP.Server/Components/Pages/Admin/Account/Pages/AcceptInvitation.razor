@@ -1,4 +1,4 @@
-﻿@page "/Account/AcceptInvitation"
+@page "/Account/AcceptInvitation"
 @using NLDMAP.Server.Components.Layout.Admin
 @layout AuthLayout
 @attribute [AllowAnonymous]
@@ -18,72 +18,67 @@
 
 <MudThemeProvider Theme="@theme" IsDarkMode="@IsDarkMode" />
 
-<MudStack AlignItems="AlignItems.Center" Justify="Justify.Center"
-          Class="pa-4" Style="min-height: 100dvh; background: var(--mud-palette-background);">
-    <MudContainer MaxWidth="MaxWidth.ExtraSmall">
-        <MudPaper Elevation="3" Class="pa-6">
-            <MudStack Spacing="3">
-                <MudText Typo="Typo.h5" HtmlTag="h1">Aceptar invitación</MudText>
+<AccountFormCard>
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h5" HtmlTag="h1">Aceptar invitación</MudText>
 
-                @if (done)
-                {
-                    <MudAlert Severity="Severity.Success" role="status">
-                        Cuenta creada. Ya puedes iniciar sesión.
-                    </MudAlert>
-                }
-                else if (!HasRecoveryLink)
-                {
-                    <MudAlert Severity="Severity.Warning" role="alert">
-                        El enlace de invitación está incompleto. Pide a quien te invitó que lo reenvíe.
-                    </MudAlert>
-                }
-                else
-                {
-                    @if (error is not null)
-                    {
-                        <MudAlert Severity="Severity.Error" role="alert">@error</MudAlert>
-                    }
+        @if (done)
+        {
+            <MudAlert Severity="Severity.Success" role="status">
+                Cuenta creada. Ya puedes iniciar sesión.
+            </MudAlert>
+        }
+        else if (!HasRecoveryLink)
+        {
+            <MudAlert Severity="Severity.Warning" role="alert">
+                El enlace de invitación está incompleto. Pide a quien te invitó que lo reenvíe.
+            </MudAlert>
+        }
+        else
+        {
+            @if (error is not null)
+            {
+                <MudAlert Severity="Severity.Error" role="alert">@error</MudAlert>
+            }
 
-                    <MudText Typo="Typo.body2" Style="color: var(--mud-palette-text-secondary);">
-                        Usa al menos 12 caracteres, mayúsculas, minúsculas, números y un símbolo.
-                    </MudText>
-                    <EditForm Model="Input" method="post" FormName="accept-invitation" Enhance="false"
-                              OnValidSubmit="SubmitAsync" OnInvalidSubmit="ClearPasswords">
-                        <DataAnnotationsValidator />
-                        <input type="hidden" name="Input.Token" value="@Input.Token" />
+            <MudText Typo="Typo.body2" Style="color: var(--mud-palette-text-secondary);">
+                Usa al menos 12 caracteres, mayúsculas, minúsculas, números y un símbolo.
+            </MudText>
+            <EditForm Model="Input" method="post" FormName="accept-invitation" Enhance="false"
+                      OnValidSubmit="SubmitAsync" OnInvalidSubmit="ClearPasswords">
+                <DataAnnotationsValidator />
+                <input type="hidden" name="Input.Token" value="@Input.Token" />
 
-                        <MudStack Spacing="2">
-                            <div>
-                                <MudTextField T="string" Label="Contraseña" Variant="Variant.Outlined"
-                                              InputType="MudBlazor.InputType.Password" MaxLength="256"
-                                              @bind-Value="Input.Password" UserAttributes="PasswordAttributes" />
-                                <div role="status" style="color: var(--mud-palette-error);">
-                                    <ValidationMessage For="() => Input.Password" />
-                                </div>
-                            </div>
-                            <div>
-                                <MudTextField T="string" Label="Confirmar contraseña" Variant="Variant.Outlined"
-                                              InputType="MudBlazor.InputType.Password" MaxLength="256"
-                                              @bind-Value="Input.ConfirmPassword" UserAttributes="ConfirmPasswordAttributes" />
-                                <div role="status" style="color: var(--mud-palette-error);">
-                                    <ValidationMessage For="() => Input.ConfirmPassword" />
-                                </div>
-                            </div>
-                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
-                                       Color="Color.Primary" FullWidth="true">
-                                Guardar contraseña
-                            </MudButton>
-                        </MudStack>
-                    </EditForm>
-                }
+                <MudStack Spacing="2">
+                    <div>
+                        <MudTextField T="string" Label="Contraseña" Variant="Variant.Outlined"
+                                      InputType="MudBlazor.InputType.Password" MaxLength="256"
+                                      @bind-Value="Input.Password" UserAttributes="PasswordAttributes" />
+                        <div role="status" style="color: var(--mud-palette-error);">
+                            <ValidationMessage For="() => Input.Password" />
+                        </div>
+                    </div>
+                    <div>
+                        <MudTextField T="string" Label="Confirmar contraseña" Variant="Variant.Outlined"
+                                      InputType="MudBlazor.InputType.Password" MaxLength="256"
+                                      @bind-Value="Input.ConfirmPassword" UserAttributes="ConfirmPasswordAttributes" />
+                        <div role="status" style="color: var(--mud-palette-error);">
+                            <ValidationMessage For="() => Input.ConfirmPassword" />
+                        </div>
+                    </div>
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
+                               Color="Color.Primary" FullWidth="true">
+                        Guardar contraseña
+                    </MudButton>
+                </MudStack>
+            </EditForm>
+        }
 
-                <MudLink Href="/Account/Login" data-enhance-nav="false">
-                    Ir al inicio de sesión
-                </MudLink>
-            </MudStack>
-        </MudPaper>
-    </MudContainer>
-</MudStack>
+        <MudLink Href="/Account/Admin/SignIn" data-enhance-nav="false">
+            Ir al inicio de sesión
+        </MudLink>
+    </MudStack>
+</AccountFormCard>
 
 @code {
     [CascadingParameter]

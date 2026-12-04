@@ -1,7 +1,14 @@
-@page "/Map"
+@page "/map"
+@page "/mapa"
+@layout ReportLayout
 @attribute [AllowAnonymous]
+@using NLDMAP.Server.Components.Reports.Shared
 @using NLDMAP.Application.Reports
 @using NLDMAP.Domain.Reports
+@using NLDMAP.Server.Components.Pages.Public.Reports.Contributions
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider Authentication
+@inject IJSRuntime JS
 @inject ReportService Reports
 @inject ILogger<ReportMap> Logger
 
@@ -12,41 +19,61 @@
         <MudText Typo="Typo.h4" HtmlTag="h1">Mapa de reportes</MudText>
         <AuthorizeView>
             <Authorized>
-                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" role="group" aria-label="Reportes que se muestran">
-                    @ScopeButton(MapScope.Public, "Publicados")
-                    @ScopeButton(MapScope.Personal, "Mis reportes")
+                <MudTabs ActivePanelIndex="@((int)scope)" ActivePanelIndexChanged="@(index => LoadAsync((MapScope)index))" aria-label="Reportes que se muestran">
+                    <MudTabPanel Text="Publicados">@MapContent</MudTabPanel>
+                    <MudTabPanel Text="Mis reportes">@MapContent</MudTabPanel>
                     <AuthorizeView Policy="@PermissionNames.ReportsRead" Context="staff">
-                        @ScopeButton(MapScope.All, "Bandeja administrativa")
+                        <MudTabPanel Text="Bandeja administrativa">@MapContent</MudTabPanel>
                     </AuthorizeView>
-                </MudStack>
+                </MudTabs>
             </Authorized>
+            <NotAuthorized>@MapContent</NotAuthorized>
         </AuthorizeView>
+    </MudStack>
+</MudContainer>
+
+@code {
+    private RenderFragment MapContent => @<MudStack Spacing="3" Class="pt-3">
         <MudText Typo="Typo.body2">@ScopeDescription</MudText>
 
-        <MudPaper Outlined="true" Class="pa-3">
-            <MudStack Spacing="2">
-                <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                    <MudText Typo="Typo.subtitle1" HtmlTag="h2">Buscar por radio</MudText>
-                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
-                        <MudButton OnClick="ToggleCenterSelection" Variant="Variant.Outlined"
-                                   StartIcon="@Icons.Material.Outlined.MyLocation" aria-pressed="@selectingCenter">
-                            @(selectingCenter ? "Cancelar selección" : center is null ? "Elegir centro" : "Cambiar centro")
-                        </MudButton>
-                        @if (center is not null)
-                        {
-                            <MudButton OnClick="ClearRadius">Quitar filtro</MudButton>
-                        }
+        @if (scope != MapScope.Personal)
+        {
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudStack Spacing="2">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h2">Buscar por radio</MudText>
+                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                            <MudButton OnClick="UseLocationAsync" Disabled="@locating" Variant="Variant.Outlined"
+                                       StartIcon="@Icons.Material.Outlined.MyLocation">
+                                @(locating ? "Buscando ubicación…" : "Usar mi ubicación")
+                            </MudButton>
+                            @if (center is not null)
+                            {
+                                <MudButton OnClick="ToggleCenterSelection" Variant="Variant.Outlined"
+                                           StartIcon="@Icons.Material.Outlined.MyLocation" aria-pressed="@selectingCenter">
+                                    @(selectingCenter ? "Cancelar cambio" : "Cambiar centro")
+                                </MudButton>
+                                <MudButton OnClick="ClearRadius">Reiniciar búsqueda</MudButton>
+                            }
+                        </MudStack>
                     </MudStack>
+                    @if (center is not null)
+                    {
+                        <MudSlider T="int" Min="1" Max="100" Step="1" Value="radiusKm" ValueChanged="SetRadius" aria-label="Radio en kilómetros">
+                            @radiusKm km
+                        </MudSlider>
+                    }
+                    @if (locationFailed)
+                    {
+                        <MudAlert Severity="Severity.Info">Ubicación no disponible. Puedes elegir un punto en el mapa.</MudAlert>
+                    }
+                    @if (selectingCenter)
+                    {
+                        <MudText Typo="Typo.body2" role="status">Elige un punto en el mapa como centro para ver los reportes cercanos.</MudText>
+                    }
                 </MudStack>
-                <MudSlider T="int" Min="1" Max="100" Step="1" Value="radiusKm" ValueChanged="SetRadius" aria-label="Radio en kilómetros">
-                    @radiusKm km
-                </MudSlider>
-                @if (selectingCenter)
-                {
-                    <MudText Typo="Typo.body2" role="status">Haz clic en el mapa para marcar el centro de búsqueda.</MudText>
-                }
-            </MudStack>
-        </MudPaper>
+            </MudPaper>
+        }
 
         @if (loading)
         {
@@ -56,7 +83,7 @@
         {
             <MudAlert Severity="Severity.Warning" role="status">No se pudieron consultar los reportes de esta vista.</MudAlert>
         }
-        else
+        else if (scope == MapScope.Personal || center is not null)
         {
             <MudText Typo="Typo.body2" role="status">@ResultLabel</MudText>
         }
@@ -80,10 +107,8 @@
                 }
             </MudPaper>
         }
-    </MudStack>
-</MudContainer>
+    </MudStack>;
 
-@code {
     private enum MapScope { Public, Personal, All }
 
     private MapScope scope;
@@ -92,9 +117,10 @@
     private IReadOnlyList<(ReportMapPoint Point, double Distance)> nearby = [];
     private ReportLocationMap.Radius? searchArea;
     private CoordenadasReporte? center;
-    private int radiusKm = 10;
+    private const int InitialRadiusKm = 5;
+    private int radiusKm = InitialRadiusKm;
     private int loadVersion;
-    private bool selectingCenter;
+    private bool selectingCenter = true;
     private bool loading;
     private bool failed;
 
@@ -105,21 +131,59 @@
         _ => "Ubicaciones aproximadas de reportes autorizados y publicados."
     };
 
-    private string ResultLabel => center is null
+    private string ResultLabel => scope == MapScope.Personal || center is null
         ? $"{pins.Count:N0} reportes con ubicación"
         : $"{pins.Count:N0} reportes dentro de {radiusKm} km";
 
     protected override Task OnInitializedAsync() => LoadAsync(MapScope.Public);
 
-    private RenderFragment ScopeButton(MapScope value, string label) => @<MudButton
-        OnClick="() => LoadAsync(value)" Color="Color.Primary"
-        Variant="@(scope == value ? Variant.Filled : Variant.Outlined)" aria-pressed="@(scope == value)">
-        @label
-    </MudButton>;
+    private int locationVersion;
+    private bool locating;
+    private bool locationFailed;
+
+    private void ResetLocationRequest()
+    {
+        locationVersion++;
+        locating = false;
+        locationFailed = false;
+    }
+
+    private async Task UseLocationAsync()
+    {
+        var version = ++locationVersion;
+        locating = true;
+        locationFailed = false;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/report-location-map.js");
+            var coords = await module.InvokeAsync<double[]?>("getUserLocation");
+            if (version != locationVersion)
+                return;
+            if (coords is not [var latitude, var longitude] || !CoordenadasReporte.EsValida(latitude, longitude))
+            {
+                locationFailed = true;
+                return;
+            }
+            center = new(latitude, longitude);
+            selectingCenter = false;
+            ApplyFilter();
+        }
+        catch (JSException)
+        {
+            if (version == locationVersion)
+                locationFailed = true;
+        }
+        finally
+        {
+            if (version == locationVersion)
+                locating = false;
+        }
+    }
 
     private async Task LoadAsync(MapScope selected)
     {
         var version = ++loadVersion;
+        ResetLocationRequest();
         scope = selected;
         loading = true;
         failed = false;
@@ -129,7 +193,7 @@
         try
         {
             var result = selected == MapScope.Public
-                ? await Reports.GetPublicMapAsync()
+                ? await Reports.GetPublicMapAsync((await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true)
                 : await Reports.GetPrivateMapAsync(all: selected == MapScope.All);
             if (version != loadVersion)
                 return;
@@ -156,9 +220,10 @@
 
     private void SelectCenter(CoordenadasReporte coordinates)
     {
-        if (!selectingCenter)
+        if (scope == MapScope.Personal || !selectingCenter)
             return;
 
+        ResetLocationRequest();
         center = coordinates;
         selectingCenter = false;
         ApplyFilter();
@@ -166,8 +231,10 @@
 
     private void ClearRadius()
     {
+        ResetLocationRequest();
         center = null;
-        selectingCenter = false;
+        radiusKm = InitialRadiusKm;
+        selectingCenter = true;
         ApplyFilter();
     }
 
@@ -180,11 +247,11 @@
 
     private void ApplyFilter()
     {
-        if (center is not { } coordinates)
+        if (scope == MapScope.Personal || center is not { } coordinates)
         {
             searchArea = null;
             nearby = [];
-            pins = points.Select(ToPin).ToArray();
+            pins = scope == MapScope.Personal ? points.Select(ToPin).ToArray() : [];
             return;
         }
 
@@ -196,12 +263,14 @@
     }
 
     private static ReportLocationMap.Pin ToPin(ReportMapPoint point) =>
-        new(point.Latitud, point.Longitud, PointLabel(point));
+        new(point.Latitud, point.Longitud, PointLabel(point),
+            point.ContributionFolio is { } folio ? SightingLinks.DetailUrl(folio) : null, point.IsMine);
 
     private static string PointLabel(ReportMapPoint point)
     {
         var text = string.Join(" · ", new[] { point.Nombre, point.Municipio, point.Estado }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
-        return text.Length == 0 ? "Reporte" : text;
+        var label = text.Length == 0 ? "Reporte" : text;
+        return point.IsMine ? $"Mi reporte · {label}" : label;
     }
 }

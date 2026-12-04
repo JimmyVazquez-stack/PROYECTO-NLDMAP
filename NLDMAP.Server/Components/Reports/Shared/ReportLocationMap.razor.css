@@ -23,3 +23,14 @@
     font-weight: 750;
     box-shadow: 0 1px 5px #0005;
 }
+
+.report-map ::deep a.report-contribution-action {
+    display: block;
+    width: fit-content;
+    margin-top: .4rem;
+    padding: .4rem .75rem;
+    border-radius: var(--mud-default-borderradius);
+    color: var(--mud-palette-primary-text);
+    background: var(--mud-palette-primary);
+    font-weight: 600;
+}

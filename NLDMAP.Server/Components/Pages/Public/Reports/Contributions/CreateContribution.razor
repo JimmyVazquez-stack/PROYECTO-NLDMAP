@@ -1,0 +1,155 @@
+@page "/reports/sightings/new"
+@page "/CreateContribution"
+@namespace NLDMAP.Server.Components.Pages.Public.Reports.Contributions
+@using NLDMAP.Server.Components.Reports.Shared
+@layout ReportLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
+
+<PageTitle>Registrar avistamiento | NLDMAP</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <MudStack Spacing="3">
+        <MudStack Spacing="1">
+            <MudText Typo="Typo.body2">
+                <MudLink Href="/reports/sightings/new">Reportes publicados</MudLink>
+                @if (linkedReport is not null)
+                {
+                    <span> / @linkedReport.Folio</span>
+                }
+            </MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h1">Registrar avistamiento</MudText>
+        </MudStack>
+
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="Cargando reporte" />
+        }
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert">@error</MudAlert>
+        }
+        @if (receipt is not null)
+        {
+            <MudAlert Severity="Severity.Success" role="status">
+                Avistamiento registrado. Folio @receipt. Estado: Sin validar.
+            </MudAlert>
+            <MudLink Href="/Reports/MyReports">Ver mis envíos</MudLink>
+            <MudLink Href="/reports/sightings/new">Volver a reportes publicados</MudLink>
+        }
+        else if (!loading && linkedReport is { } report)
+        {
+            <MudText>Describe lo que observaste. Los campos obligatorios están señalados.</MudText>
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="8">
+                    <MudStack Spacing="3">
+                        <MudPaper Class="pa-6" Elevation="0">
+                            <MudStack Spacing="3">
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Datos del avistamiento</MudText>
+                                <MudGrid Spacing="3">
+                                    <MudItem xs="12" sm="6">
+                                        <MudDatePicker Label="Fecha de observación" @bind-Date="date" DateFormat="dd/MM/yyyy"
+                                                       MaxDate="@DateTime.Today" Required="true" Variant="Variant.Outlined" Disabled="@busy" />
+                                    </MudItem>
+                                    <MudItem xs="12" sm="6">
+                                        <MudTimePicker Label="Hora aproximada (opcional)" @bind-Time="time" AmPm="true"
+                                                       Clearable="true" Variant="Variant.Outlined" Disabled="@busy" />
+                                    </MudItem>
+                                </MudGrid>
+                                <MudTextField @bind-Value="description" Label="¿Qué observaste?" Placeholder="Describe lo que viste con tus palabras."
+                                              Immediate="true" Required="true" Lines="4" MaxLength="4000" Variant="Variant.Outlined" Disabled="@busy" />
+                                <MudDivider />
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Lugar y punto en el mapa</MudText>
+                                <MudText Typo="Typo.body2">Marca la ubicación aproximada y escribe una referencia para identificarla.</MudText>
+                                <MudTextField @bind-Value="place" Label="Lugar" Placeholder="Municipio, localidad o referencia"
+                                              Immediate="true" Required="true" MaxLength="300" Variant="Variant.Outlined" Disabled="@busy" />
+
+
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                    <MudButton OnClick="ToggleMap" Variant="Variant.Outlined" Color="Color.Primary"
+                                               aria-expanded="@showMap" Disabled="@busy">
+                                        @(showMap ? "Ocultar mapa" : "Elegir punto en el mapa")
+                                    </MudButton>
+                                </MudStack>
+                                @if (showMap)
+                                {
+                                    <ReportLocationMap Label="Punto del avistamiento" Points="@pins" OnSelect="SelectPoint" />
+                                }
+                                @if (point is not null)
+                                {
+                                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                                        <MudText Typo="Typo.body2" role="status">Punto marcado: @point.Latitud.ToString("F5"), @point.Longitud.ToString("F5")</MudText>
+                                        <MudButton OnClick="ClearPoint" Disabled="@busy">Quitar punto</MudButton>
+                                    </MudStack>
+                                }
+                                <MudDivider />
+                                <MudText Typo="Typo.h6" HtmlTag="h2">Imagen de apoyo</MudText>
+                                <MudText Typo="Typo.body2">Opcional · JPG o PNG de hasta 5 MB.</MudText>
+                                <div>
+                                    <MudButton HtmlTag="label" for="sighting-image" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@busy">
+                                        Adjuntar imagen (opcional)
+                                    </MudButton>
+                                    <InputFile id="sighting-image" class="d-none" accept="image/jpeg,image/png"
+                                               OnChange="SelectImageAsync" disabled="@busy" />
+                                </div>
+                                @if (imageName is not null)
+                                {
+                                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                                        <MudText Typo="Typo.body2">@imageName</MudText>
+                                        <MudButton OnClick="ClearImage" Disabled="@busy">Quitar imagen</MudButton>
+                                    </MudStack>
+                                }
+                                <MudText Typo="Typo.body2">El Gestor revisará la información que envíes.</MudText>
+                            </MudStack>
+                        </MudPaper>
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.SpaceBetween">
+                            <MudButton Href="@SightingLinks.DetailUrl(report.Folio)" Variant="Variant.Outlined" Disabled="@busy">Volver a la ficha</MudButton>
+                            <MudButton OnClick="SubmitAsync" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(busy || readingImage)">
+                                Enviar avistamiento
+                            </MudButton>
+                        </MudStack>
+                    </MudStack>
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudStack Spacing="2">
+                        <MudPaper Class="pa-4 linked-report" Elevation="0">
+                            <MudStack Spacing="1">
+                                <MudText Typo="Typo.subtitle2" HtmlTag="h2">Reporte vinculado</MudText>
+                                <MudText Typo="Typo.h6">@report.Folio</MudText>
+                                @if (!string.IsNullOrWhiteSpace(personName))
+                                {
+                                    <MudText>@personName</MudText>
+                                }
+                                @if (!string.IsNullOrEmpty(report.Location))
+                                {
+                                    <MudText>@report.Location</MudText>
+                                }
+                            </MudStack>
+                        </MudPaper>
+                    </MudStack>
+                </MudItem>
+            </MudGrid>
+        }
+        else if (!loading && ReportFolio is null && error is null)
+        {
+            <MudText Typo="Typo.h6" HtmlTag="h2">Reportes publicados</MudText>
+            @if (publishedReports.Count == 0)
+            {
+                <MudText>No hay reportes publicados disponibles.</MudText>
+            }
+            @foreach (var entry in publishedReports)
+            {
+                <MudPaper Class="pa-4" Elevation="0">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.h6">@entry.Folio</MudText>
+                            <MudText Typo="Typo.body2">@entry.Location</MudText>
+                        </MudStack>
+                        <MudButton Href="@SightingLinks.CaptureUrl(entry.Folio)" Variant="Variant.Filled" Color="Color.Primary">
+                            Aportar avistamiento
+                        </MudButton>
+                    </MudStack>
+                </MudPaper>
+            }
+        }
+    </MudStack>
+</MudContainer>

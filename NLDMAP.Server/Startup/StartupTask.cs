@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NLDMAP.Infrastructure.Catalogs;
 using NLDMAP.Infrastructure.Identity;
 using NLDMAP.Infrastructure.Persistence;
+using NLDMAP.Infrastructure.Reports.Graph;
 
 namespace NLDMAP.Server.Startup;
 
@@ -10,6 +11,16 @@ internal static class StartupTask
     internal static async Task<bool> RunStartupTaskAsync(this WebApplication app)
     {
         var configuration = app.Configuration;
+
+        if (configuration.GetValue<bool>("SyncReportsNeo4j") ||
+            Environment.GetCommandLineArgs().Contains("--sync-reportes-neo4j", StringComparer.Ordinal))
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var sync = scope.ServiceProvider.GetRequiredService<ReportGraphSync>();
+            var count = await sync.RunAsync(app.Lifetime.ApplicationStopping);
+            app.Logger.LogInformation("Reportes sincronizados con Neo4j: {Count}", count);
+            return true;
+        }
 
         if (configuration.GetValue<bool>("SeedCatalogs"))
         {

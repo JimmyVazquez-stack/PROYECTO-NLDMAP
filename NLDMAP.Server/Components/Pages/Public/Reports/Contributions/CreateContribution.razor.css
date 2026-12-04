@@ -1,0 +1,5 @@
+.linked-report {
+    min-height: 18rem;
+    background-color: var(--mud-palette-primary-hover);
+    overflow-wrap: anywhere;
+}

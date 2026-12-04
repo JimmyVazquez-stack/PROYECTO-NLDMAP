@@ -1,7 +1,8 @@
-@using NLDMAP.Server.Components.Layout.Admin
 @page "/Admin/Reports"
+@page "/admin/reportes"
 @layout AdministrationLayout
 @attribute [Authorize(Policy = PermissionNames.ReportsRead)]
+@using NLDMAP.Server.Components.Reports.Shared
 
 <PageTitle>Reportes | NLDMAP</PageTitle>
 

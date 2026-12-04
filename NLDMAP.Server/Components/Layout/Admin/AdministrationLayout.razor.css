@@ -24,53 +24,6 @@
     flex: 0 0 auto;
 }
 
-.admin-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-/* Cuadro de la N */
-.admin-brand-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-
-    flex-shrink: 0;
-    box-sizing: border-box;
-
-    border: 1px solid var(--mud-palette-drawer-text);
-    border-radius: 8px;
-
-    background-color: transparent;
-    color: var(--mud-palette-drawer-text);
-}
-
-/* Letra N */
-.admin-brand-icon ::deep .admin-brand-letter {
-    margin: 0;
-
-    color: inherit;
-
-    font-weight: 800;
-    line-height: 1;
-}
-
-/* Texto LDMAP */
-.admin-brand ::deep .admin-brand-name {
-    margin: 0;
-
-    color: var(--mud-palette-drawer-text);
-
-    font-weight: 700;
-    letter-spacing: 0.5px;
-}
-
-
 /* =========================================
    NAVEGACIÓN LATERAL
    ========================================= */

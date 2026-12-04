@@ -1,0 +1,26 @@
+@using NLDMAP.Application.Reports
+
+<MudTable T="AnalysisReport" Items="Items" Breakpoint="Breakpoint.Sm" RowsPerPage="10" Dense="true" Hover="true" Elevation="0">
+    <HeaderContent>
+        <MudTh><MudTableSortLabel T="AnalysisReport" SortBy="row => row.Folio">Folio</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel T="AnalysisReport" SortBy="row => row.FechaHechos">Fecha de los hechos</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel T="AnalysisReport" SortBy="row => row.Municipio">Municipio</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel T="AnalysisReport" SortBy="row => row.Circunstancia">Circunstancia</MudTableSortLabel></MudTh>
+        <MudTh>Ubicación</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Folio">@context.Folio</MudTd>
+        <MudTd DataLabel="Fecha de los hechos">@(context.FechaHechos?.ToString("dd/MM/yyyy") ?? "Sin fecha")</MudTd>
+        <MudTd DataLabel="Municipio">@(context.Municipio ?? "Sin municipio")</MudTd>
+        <MudTd DataLabel="Circunstancia">@(context.Circunstancia ?? "Sin circunstancia")</MudTd>
+        <MudTd DataLabel="Ubicación">@(context.Coordenadas is null ? "Sin ubicación suficiente" : "Representable")</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>No hay reportes para esta consulta.</NoRecordsContent>
+    <PagerContent>
+        <MudTablePager RowsPerPageString="Reportes por página" InfoFormat="{first_item}–{last_item} de {all_items}" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AnalysisReport> Items { get; set; } = [];
+}

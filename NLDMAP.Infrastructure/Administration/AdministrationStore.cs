@@ -57,11 +57,15 @@ public sealed partial class AdministrationStore(IServiceScopeFactory scopeFactor
         var staffRoleIds = db.Roles.Where(r => roleIds.Contains(r.Id) &&
             r.NormalizedName != RoleNames.Guest.ToUpperInvariant() &&
             r.NormalizedName != RoleNames.Reporter.ToUpperInvariant()).Select(r => r.Id);
-        var administrator = await db.Roles.AnyAsync(r => staffRoleIds.Contains(r.Id) && r.Name == RoleNames.Administrator);
+        var staffRoles = await db.Roles.Where(r => staffRoleIds.Contains(r.Id)).Select(r => r.NormalizedName).ToArrayAsync();
+        var administrator = staffRoles.Contains(RoleNames.Administrator.ToUpperInvariant());
         var permissions = administrator ? PermissionNames.Catalog.Keys.ToArray() :
             (await db.RoleClaims.Where(c => staffRoleIds.Contains(c.RoleId) && c.ClaimType == PermissionNames.ClaimType)
                 .Select(c => c.ClaimValue!).Distinct().ToArrayAsync()).Where(PermissionNames.Catalog.ContainsKey).ToArray();
-        return new(user.Id, user.Email ?? user.UserName ?? user.Id, administrator, permissions);
+        return new(user.Id, user.Email ?? user.UserName ?? user.Id, administrator, permissions)
+        {
+            IsReportManager = staffRoles.Contains(RoleNames.ReportManager.ToUpperInvariant())
+        };
     }
 
     public Task<AdminAccess> GetAccessAsync(ActorSession actor) => RunAsync(actor, PermissionNames.Access, false, o => Task.FromResult(o.Access));

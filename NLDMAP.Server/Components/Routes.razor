@@ -3,21 +3,23 @@
         <AuthorizeRouteView RouteData="routeData"
                             DefaultLayout="typeof(Layout.Admin.MainLayout)">
             <NotAuthorized Context="authentication">
-                @if (routeData.PageType == typeof(Pages.Public.Reports.CreateReport))
+                @if (routeData.PageType == typeof(Pages.Public.Reports.Creation.CreateReport)
+                    || routeData.PageType == typeof(Pages.Public.Reports.Contributions.CreateContribution)
+                    || routeData.PageType == typeof(Pages.Public.Reports.Contributions.PublishedReportSheet))
                 {
                     @if (authentication.User.Identity?.IsAuthenticated == true)
                     {
                         <AuthorizeView Policy="@PermissionNames.Access">
-                            <Authorized><p>Tu cuenta no tiene permiso para crear reportes.</p></Authorized>
+                            <Authorized><p>Tu cuenta no tiene permiso para usar esta sección.</p></Authorized>
                             <NotAuthorized>
-                                <p>Completa tu perfil para crear reportes.</p>
+                                <p>Completa tu perfil para usar esta sección.</p>
                                 <a href="/Account/Profile" data-enhance-nav="false">Ir a mi perfil</a>
                             </NotAuthorized>
                         </AuthorizeView>
                     }
                     else
                     {
-                        <p>Inicia sesión con tu cuenta pública para crear reportes.</p>
+                        <p>Inicia sesión con tu cuenta pública para usar esta sección.</p>
                         <a href="/Account/Public/SignIn" data-enhance-nav="false">Iniciar sesión</a>
                     }
                 }

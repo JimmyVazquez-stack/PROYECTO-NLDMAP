@@ -62,8 +62,10 @@ public sealed class ReportMarkInput
     public string? Detalle { get; set; }
 }
 
+public enum ReviewStage { New, InProgress, Reviewed, Published }
+
 public sealed record ReportRow(string Id, DateTime RegistradoUtc, string EstadoRevision,
-    string Persona, string? Municipio, string? Estado, string? NombreReportante = null);
+    string Persona, string? Municipio, string? Estado, string? NombreReportante = null, string Publicacion = "Sin publicar");
 
 public sealed record ReportCatalogOption(Guid Id, string Nombre, string? ColorHex = null);
 
@@ -84,5 +86,8 @@ public sealed record ReportCatalogOptions(
     IReadOnlyList<ReportCatalogOption> Discapacidades,
     IReadOnlyList<ReportCatalogOption> Complexiones);
 
+public sealed record AnalysisReport(string Folio, DateOnly? FechaHechos, string? Municipio,
+    string? Circunstancia, NLDMAP.Domain.Reports.CoordenadasReporte? Coordenadas);
+
 public sealed record ReportMapPoint(double Latitud, double Longitud, string? Municipio, string? Estado,
-    string? Nombre = null);
+    string? Nombre = null, string? ContributionFolio = null, bool IsMine = false);

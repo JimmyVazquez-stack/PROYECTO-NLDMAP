@@ -79,8 +79,24 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
         return report.Id;
     }
 
-    public Task<IReadOnlyList<ReportMapPoint>> GetPublicMapAsync() =>
-        store.GetMapAsync(publicOnly: true, authorId: null);
+    public async Task<IReadOnlyList<AnalysisReport>> GetAnalysisAsync(bool includeLocalExamples)
+    {
+        await access.RequireAnalysisAsync(await currentActor.GetAsync());
+        return await store.GetAnalysisAsync(includeLocalExamples);
+    }
+
+    public async Task<IReadOnlyList<ReportMapPoint>> GetPublicMapAsync(bool includeContributionLinks = false)
+    {
+        string? contributorId = null;
+        if (includeContributionLinks)
+        {
+            var actor = await currentActor.GetAsync();
+            if (await access.CanCreateAsync(actor))
+                contributorId = actor.UserId;
+        }
+
+        return await store.GetMapAsync(publicOnly: true, authorId: null, contributorId: contributorId);
+    }
 
     public async Task<IReadOnlyList<ReportMapPoint>> GetPrivateMapAsync(bool all)
     {
@@ -89,11 +105,17 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
         return await store.GetMapAsync(publicOnly: false, all ? null : actor.UserId);
     }
 
-    public async Task<PageResult<ReportRow>> GetPageAsync(bool all, int page)
+    public async Task<PageResult<ReportRow>> GetReviewPageAsync(ReviewStage stage, string search, int page)
+    {
+        await access.RequireReadAsync(await currentActor.GetAsync(), all: true);
+        return await store.GetPageAsync(null, page, stage, search);
+    }
+
+    public async Task<PageResult<ReportRow>> GetPageAsync(bool all, int page, string? search = null)
     {
         var actor = await currentActor.GetAsync();
         await access.RequireReadAsync(actor, all);
-        return await store.GetPageAsync(all ? null : actor.UserId, page);
+        return await store.GetPageAsync(all ? null : actor.UserId, page, search: search);
     }
 
     public async Task<Reporte?> GetAsync(bool all, string id)

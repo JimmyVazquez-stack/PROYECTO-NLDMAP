@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Authorization;
+using NLDMAP.Application.Security;
 using Microsoft.JSInterop;
 using MudBlazor;
 using NLDMAP.Server.Theming;
@@ -9,6 +11,33 @@ public partial class AdministrationLayout
 {
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> Session { get; set; } = default!;
+
+    private string homeUrl = "/Admin";
+
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private bool canReadReports, canAnalyzeReports, reportsExpanded;
+    private string? previousPath;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await Session).User;
+        homeUrl = NLDMAP.Server.Security.Authentication.StaffHome.For(user);
+        canReadReports = (await Authorization.AuthorizeAsync(user, PermissionNames.ReportsRead)).Succeeded;
+        canAnalyzeReports = (await Authorization.AuthorizeAsync(user, PermissionNames.ReportsAnalyze)).Succeeded;
+
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
+        if (path != previousPath)
+        {
+            if (path is "/admin/reports" or "/admin/reportes" or "/admin/reports/review" or
+                "/reports/review" or "/report-manager/reports/review" or "/admin/analisis/reportes")
+                reportsExpanded = true;
+            previousPath = path;
+        }
+    }
 
     private bool _drawerOpen = true;
 

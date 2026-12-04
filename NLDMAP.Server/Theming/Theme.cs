@@ -1,4 +1,3 @@
-
 using MudBlazor;
 
 namespace NLDMAP.Server.Theming;
@@ -9,28 +8,19 @@ public static class NldmapTheme
     {
         var theme = new MudTheme
         {
-            LayoutProperties = new LayoutProperties
-            {
-                DefaultBorderRadius = "12px"
-            },
+            LayoutProperties = new LayoutProperties { DefaultBorderRadius = "12px", DrawerWidthLeft = "264px" },
             PaletteLight = new PaletteLight
             {
-                Primary = "#155E59",
-                PrimaryContrastText = "#FFFFFF",
-                Secondary = "#496B60",
-                SecondaryContrastText = "#FFFFFF",
-                Background = "#F6F1E6",
-                BackgroundGray = "#E7EFE9",
-                Surface = "#FFFFFF",
-                TextPrimary = "#202E2B",
-                TextSecondary = "#475A54",
-                AppbarBackground = "#155E59",
-                AppbarText = "#FFFFFF",
-                Divider = "#D1DDD6",
-                LinesDefault = "#D1DDD6"
+                Primary = "#11645D", PrimaryContrastText = "#FFFFFF",
+                Secondary = "#48645E", SecondaryContrastText = "#FFFFFF",
+                Background = "#F5F7F5", BackgroundGray = "#E8F0EB", Surface = "#FFFFFF",
+                TextPrimary = "#192F2D", TextSecondary = "#4C625F",
+                AppbarBackground = "#FFFFFF", AppbarText = "#193835",
+                DrawerBackground = "#123D39", DrawerText = "#F0F7F3", DrawerIcon = "#ACCEC3",
+                Divider = "#D5E0DA", LinesDefault = "#D5E0DA",
+                Success = "#267249", Warning = "#945600", Error = "#AF3135", Info = "#32698A"
             }
         };
-
         theme.Typography.Default.FontFamily = ["system-ui", "-apple-system", "Segoe UI", "sans-serif"];
         return theme;
     }
@@ -128,6 +118,7 @@ public static class NldmapTheme
         dark.Error = Colors.Red.Lighten2;
         dark.Info = Colors.Blue.Lighten2;
 
+        theme.Typography.Default.FontFamily = ["system-ui", "-apple-system", "Segoe UI", "sans-serif"];
         return theme;
     }
 }
