@@ -1,0 +1,19 @@
+.admin-map-dashboard { display: grid; gap: 1rem; }
+.admin-map-dashboard h1 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 720; }
+.admin-map-dashboard header p { color: var(--mud-palette-text-secondary); }
+.admin-map-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.admin-map-metric {
+    display: grid;
+    gap: .35rem;
+    padding: .8rem 1rem;
+    text-align: left;
+}
+.admin-map-metric strong { font-size: 1.4rem; }
+.admin-map-panel { grid-column: 1 / -1; min-width: 0; padding: .8rem; }
+.admin-map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-bottom: .75rem; }
+.admin-map-controls ::deep select { padding: .45rem; background: var(--mud-palette-surface); color: inherit; border: 1px solid var(--mud-palette-divider); border-radius: .5rem; max-width: 100%; }
+.admin-map-controls button { margin-inline-start: auto; color: var(--mud-palette-primary); cursor: pointer; font-weight: 650; }
+.admin-map-panel ::deep .report-map { height: clamp(20rem, 58vh, 45rem); }
+.admin-map-panel ::deep .report-map-3d { border-radius: .65rem; }
+@media (max-width: 680px) { .admin-map-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+

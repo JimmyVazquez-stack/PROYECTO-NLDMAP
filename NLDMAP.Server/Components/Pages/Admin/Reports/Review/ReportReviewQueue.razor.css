@@ -1,0 +1,38 @@
+.review-stages {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .8rem;
+}
+
+.review-stage {
+    min-height: 3rem;
+    padding: .65rem .8rem;
+    border-radius: .85rem;
+    font-weight: 650;
+}
+
+.review-results {
+    min-width: 0;
+    padding: clamp(.75rem, 3vw, 1.5rem);
+}
+
+.review-row-status {
+    display: inline-grid;
+    justify-items: start;
+    gap: .25rem;
+}
+
+.review-status {
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    background: var(--report-state-color);
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 650;
+}
+
+.review-status-detail { color: var(--mud-palette-text-secondary); }
+
+@media (max-width: 680px) {
+    .review-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

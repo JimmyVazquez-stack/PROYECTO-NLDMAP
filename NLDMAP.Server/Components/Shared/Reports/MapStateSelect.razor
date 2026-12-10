@@ -1,0 +1,15 @@
+<select class="@Class" aria-label="Estado" value="@Value" @onchange="ChangeAsync">
+    <option value="">Todo México</option>
+    @foreach (var item in MexicanStates.All)
+    {
+        <option value="@item.Name">@item.Name</option>
+    }
+</select>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private Task ChangeAsync(ChangeEventArgs change) => ValueChanged.InvokeAsync(change.Value?.ToString() ?? "");
+}

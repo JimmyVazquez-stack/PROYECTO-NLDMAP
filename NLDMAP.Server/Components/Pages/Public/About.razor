@@ -1,0 +1,35 @@
+@page "/About"
+@layout ReportLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Quiénes somos | NLDMAP</PageTitle>
+
+<article class="about">
+    <header class="about-heading">
+        <h1>Quiénes somos</h1>
+        <p>En NLDMAP, las familias y la ciudadanía pueden registrar reportes de personas desaparecidas en Tlaxcala, consultar el mapa y aportar información sobre un posible avistamiento.</p>
+    </header>
+    <div class="about-grid">
+        <section class="about-section">
+            <h2>La búsqueda en Tlaxcala</h2>
+            <p>La Comisión Estatal de Búsqueda de Personas de Tlaxcala coordina acciones con autoridades municipales, estatales y federales y con otras comisiones de búsqueda. Su misión incluye facilitar la participación de las familias en la búsqueda, localización e identificación de sus seres queridos, con respeto a sus derechos humanos.</p>
+            <p>La presunción de vida orienta la búsqueda. Las familias pueden aportar información para planear acciones junto con las autoridades. La Comisión también impulsa la prevención y busca generar confianza entre las personas que acuden a ella.</p>
+            <div class="about-links"><a href="https://cebp.tlaxcala.gob.mx/index.php/mision-y-vision">Misión y visión de la Comisión</a>
+                <a href="https://cebp.tlaxcala.gob.mx/index.php/acciones">Acciones de búsqueda</a></div>
+        </section>
+        <aside class="about-contact" aria-labelledby="contact-heading">
+            <MudIcon Icon="@Icons.Material.Outlined.Call" aria-hidden="true" />
+            <h2 id="contact-heading">Contacta a la Comisión</h2>
+            <a class="phone" href="tel:+522461964648">246 196 4648</a>
+            <p>Lunes a viernes, de 9:00 a 18:00.</p>
+            <address>Aguascalientes 28–32, colonia El Alto, Chiautempan, Tlaxcala. C. P. 90807.</address>
+            <p>La Comisión recibe información de forma anónima por sus canales oficiales.</p>
+            <a href="https://cebp.tlaxcala.gob.mx/">Consultar el sitio oficial</a>
+        </aside>
+        <section class="about-section about-participate">
+            <h2>Cómo participar desde NLDMAP</h2>
+            <p>Consulta el mapa sin iniciar sesión. Con una cuenta pública y un perfil confirmado puedes crear un reporte, enviar un avistamiento y consultar tus envíos.</p>
+            <div class="about-links"><a href="/Map">Consultar el mapa</a><a href="/Reports/Create">Crear un reporte</a><a href="/Reports/Sightings/New">Aportar un avistamiento</a></div>
+        </section>
+    </div>
+</article>

@@ -1,0 +1,105 @@
+@page "/Admin/Analysis/Map"
+@layout AdministrationLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsMap)]
+@using System.Globalization
+@using NLDMAP.Application.Reports
+@using NLDMAP.Server.Components.Pages.Admin.Reports
+@using NLDMAP.Server.Components.Shared.Reports
+@inherits AdminPageBase
+@inject ReportService Reports
+
+<PageTitle>Mapa administrativo | NLDMAP</PageTitle>
+
+<section class="admin-map-dashboard" aria-labelledby="admin-map-title">
+    <header>
+        <h1 id="admin-map-title">Mapa de reportes</h1>
+        <p>Panorama de revisión y publicación de los reportes georreferenciados.</p>
+    </header>
+    @if (Error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert">@Error</MudAlert>
+    }
+    <div class="report-loading-slot">
+        @if (Busy)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
+        }
+    </div>
+    <div class="admin-map-bento">
+        @foreach (var filter in ReportStageOptions.All)
+        {
+            <button type="button" class="bento-card admin-report-state-button admin-map-metric @filter.CssClass"
+                    aria-pressed="@(status == filter.Value ? "true" : "false")" @onclick="() => ChangeStatus(filter.Value)">
+                <span>@filter.Label</span>
+                <strong>@points.Count(point => MatchesState(point) && point.ReviewStatus == filter.Value)</strong>
+            </button>
+        }
+        <section class="bento-card admin-map-panel" aria-label="Mapa y filtros administrativos">
+            <div class="admin-map-controls">
+                <MapStateSelect @bind-Value="state" @bind-Value:after="ChangeState" />
+                <span role="status">@pins.Count.ToString("N0") reportes en el mapa</span>
+                <button type="button" @onclick="Reset">Ver todo México</button>
+            </div>
+            <ReportLocationMap Points="pins" Viewport="viewport" NationalView="true"
+                               FixedStyle="true" EnableThreeD="true" Cluster="true" ScrollWheelZoom="true"
+                               Label="Ubicaciones de los reportes administrativos" />
+        </section>
+    </div>
+</section>
+
+@code {
+
+    private string state = "";
+    private MapReviewStatus? status;
+    private ReportLocationMap.MapViewport? viewport;
+    private IReadOnlyList<ReportMapPoint> points = [];
+    private IReadOnlyList<ReportLocationMap.Pin> pins = [];
+    private bool CanRead => Access?.Allows(PermissionNames.ReportsRead) == true;
+    private static readonly CompareInfo RegionComparison = CultureInfo.GetCultureInfo("es-MX").CompareInfo;
+
+    protected override async Task LoadAsync()
+    {
+        points = await Reports.GetAdministrationMapAsync();
+        ApplyFilters();
+    }
+
+    private bool MatchesState(ReportMapPoint point) => state.Length == 0 ||
+        RegionComparison.Compare(MexicanStates.Normalize(point.Estado), state,
+            CompareOptions.IgnoreNonSpace | CompareOptions.IgnoreCase) == 0;
+
+    private void ChangeStatus(MapReviewStatus value)
+    {
+        status = status == value ? null : value;
+        ApplyFilters();
+    }
+
+    private void ChangeState()
+    {
+        viewport = MexicanStates.All.FirstOrDefault(item => item.Name == state) is { } region
+            ? new(region.South, region.West, region.North, region.East)
+            : new(14.4, -118.5, 32.8, -86.5);
+        ApplyFilters();
+    }
+
+    private void Reset()
+    {
+        state = "";
+        status = null;
+        ChangeState();
+    }
+
+    private void ApplyFilters() => pins = points.Where(point =>
+        (status is null || point.ReviewStatus == status) && MatchesState(point)).Select(ToPin).ToArray();
+
+    private ReportLocationMap.Pin ToPin(ReportMapPoint point)
+    {
+        var stage = ReportStageOptions.For(point.ReviewStatus ?? MapReviewStatus.Unvalidated);
+        var location = string.Join(", ", new[] { point.Municipio, point.Estado }
+            .Where(value => !string.IsNullOrWhiteSpace(value)));
+        var title = string.IsNullOrWhiteSpace(point.Nombre) ? point.Folio ?? "Reporte" : point.Nombre;
+        return new(point.Latitud, point.Longitud, title, Name: title, Place: location, Details: point.Details,
+            IsDemo: point.IsDemo, Status: stage.Label, StatusStyle: stage.CssClass,
+            DetailsUrl: CanRead && point.Folio is { Length: > 0 } id
+                ? $"/Admin/Reports?folio={Uri.EscapeDataString(id)}" : null);
+    }
+}

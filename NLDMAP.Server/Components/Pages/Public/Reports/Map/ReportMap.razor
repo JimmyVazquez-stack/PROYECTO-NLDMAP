@@ -1,0 +1,387 @@
+@page "/Map"
+@layout MapLayout
+@attribute [AllowAnonymous]
+@using NLDMAP.Server.Components.Shared.Reports
+@using NLDMAP.Application.Reports
+@using NLDMAP.Application.Reports.Contributions
+@using System.Globalization
+@using NLDMAP.Server.Components.Pages.Public.Reports.Contributions
+@using NLDMAP.Server.Security.Authentication
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider Authentication
+@inject SightingService Sightings
+@inject ReportService Reports
+@inject ILogger<ReportMap> Logger
+
+<PageTitle>Mapa de reportes | Búsqueda Tlaxcala</PageTitle>
+
+<div class="map-screen">
+    <div class="map-surface">
+        <ReportLocationMap Points="pins" Viewport="viewport" Cluster="true" NationalView="true" FixedStyle="true" EnableThreeD="true"
+                           ControlsOnLeft="true" ScrollWheelZoom="true" Label="Mapa de ubicaciones de reportes" />
+    </div>
+
+    <section class="map-search" aria-label="Buscar en el mapa">
+        <form class="map-search-bar" @onsubmit="FindStatusAsync" @onsubmit:preventDefault>
+            <select class="map-search-mode" aria-label="Buscar por" @bind="searchMode" @bind:after="ClearSearchResult">
+                <option value="folio">Folio</option>
+                <option value="state">Estado</option>
+            </select>
+            @if (searchMode == "folio")
+            {
+                <input aria-label="Folio del reporte" type="search" placeholder="Busca por folio" maxlength="100"
+                       autocomplete="off" required disabled="@trackingBusy"
+                       @bind="trackingFolio" @bind:event="oninput" />
+                <MudIconButton ButtonType="ButtonType.Submit" Icon="@Icons.Material.Outlined.Search"
+                               Disabled="trackingBusy" aria-label="Buscar folio" title="Buscar folio" />
+            }
+            else
+            {
+                <MapStateSelect Class="map-state-select" @bind-Value="state" @bind-Value:after="ChangeState" />
+            }
+        </form>
+
+        @if (searchMode == "folio" && (trackingBusy || trackingResult is not null || publicReport is not null || trackingMessage is not null))
+        {
+            <div class="map-search-result">
+                <div role="status">
+                    @if (trackingBusy)
+                    {
+                        <p>Buscando reporte…</p>
+                    }
+                    else if (trackingResult is { } report)
+                    {
+                        <strong>@report.ReviewStatus</strong>
+                        <p>@(report.IsPublished ? "Publicado" : "Sin publicar")</p>
+                        <a href="@PrivateDetailsUrl(report.Folio)">Ver detalles de mi reporte</a>
+                    }
+                    else if (publicReport is { } sheet)
+                    {
+                        <strong>@sheet.Name</strong>
+                        <p>@sheet.Report.Location</p>
+                        <a href="@SightingLinks.DetailUrl(sheet.Report.Folio)">Ver ficha publicada</a>
+                    }
+                    else
+                    {
+                        <p>@trackingMessage</p>
+                        @if (suggestSignIn)
+                        {
+                            <a href="@AccountSignInReturn.LoginUrl("/Map")">Iniciar sesión</a>
+                        }
+                    }
+                </div>
+                <MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="ClearSearchResult"
+                               aria-label="Cerrar resultado" title="Cerrar resultado" />
+            </div>
+        }
+    </section>
+
+    <nav class="map-left-actions" aria-label="Acciones del mapa">
+        <MudIconButton Class="map-round map-round-primary" Href="@ReportActionUrl("/Reports/Create")"
+                       Icon="@Icons.Material.Outlined.PostAdd" aria-label="Crear reporte nuevo" title="Crear reporte nuevo" />
+        <MudIconButton Class="map-round" Icon="@Icons.Material.Outlined.Public" OnClick="ResetMap"
+                       aria-label="Ver todo México" title="Ver todo México" />
+    </nav>
+    <aside class="map-right-actions">
+        <MudIconButton Class="map-round" Icon="@Icons.Material.Outlined.FilterList" OnClick="ToggleFilters"
+                       aria-label="Filtros" title="Filtros" aria-expanded="@(filtersOpen ? "true" : "false")"
+                       aria-controls="map-filters" />
+        <MudIconButton Class="map-round" Href="/About" Icon="@Icons.Material.Outlined.Info"
+                       aria-label="Quiénes somos" title="Quiénes somos" />
+        <div id="map-filters" class="map-filter-menu" hidden="@(!filtersOpen)">
+            <header>
+                <h2>Filtros</h2>
+                <MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="ToggleFilters"
+                               aria-label="Cerrar filtros" title="Cerrar filtros" />
+            </header>
+            <AuthorizeView>
+                <Authorized>
+                    <label>Vista
+                        <select value="@(pendingScope ?? scope)" @onchange="ChangeScopeAsync">
+                            <option value="@MapScope.Public">Publicados</option>
+                            <option value="@MapScope.Personal">Mis reportes</option>
+                        </select>
+                    </label>
+                </Authorized>
+            </AuthorizeView>
+            <label>Sexo registrado
+                <select @bind="sex" @bind:after="ApplyFilter">
+                    <option value="">Todos</option>
+                    <option value="female">Mujeres</option>
+                    <option value="male">Hombres</option>
+                    <option value="other">Otro registro</option>
+                    <option value="unknown">Sin dato</option>
+                </select>
+            </label>
+            <label>Edad en los hechos
+                <select @bind="age" @bind:after="ApplyFilter">
+                    <option value="">Todas</option>
+                    <option value="minor">0 a 17 años</option>
+                    <option value="young">18 a 29 años</option>
+                    <option value="adult">30 a 59 años</option>
+                    <option value="senior">60 años o más</option>
+                    <option value="unknown">Sin dato</option>
+                </select>
+            </label>
+            <label>Municipio
+                <select @bind="municipality" @bind:after="ApplyFilter">
+                    <option value="">Todos</option>
+                    @foreach (var item in Municipalities) { <option value="@item">@item</option> }
+                </select>
+            </label>
+            <button class="map-clear" type="button" @onclick="ResetMap">Limpiar filtros</button>
+        </div>
+    </aside>
+
+    <div class="map-summary" role="status" aria-busy="@(loading ? "true" : "false")">
+        @if (loading && !hasLoaded) { <span>Cargando reportes…</span> }
+        else if (failed) { <span>No se pudieron cargar los reportes.</span> }
+        else if (scope == MapScope.Public && state.Length == 0 && sex.Length == 0 && age.Length == 0 && municipality.Length == 0)
+        {
+            <span><strong>@totalPublished.ToString("N0")</strong> publicados en México</span>
+            @if (points.Any(point => point.IsDemo)) { <small>Incluye casos ficticios</small> }
+        }
+        else
+        {
+            <span><strong>@pins.Count.ToString("N0")</strong> @(pins.Count == 1 ? "reporte" : "reportes") con ubicación</span>
+        }
+    </div>
+</div>
+
+@code {
+    private enum MapScope { Public, Personal }
+    private MapScope scope;
+    private MapScope? pendingScope;
+    private long totalPublished;
+    private int loadVersion, trackingVersion;
+    private IReadOnlyList<ReportMapPoint> points = [];
+    private IReadOnlyList<ReportLocationMap.Pin> pins = [];
+    private ReportLocationMap.MapViewport? viewport;
+    private bool filtersOpen, loading, hasLoaded, failed, trackingBusy, suggestSignIn, signedIn;
+    private string searchMode = "folio", trackingFolio = "", sex = "", age = "", state = "", municipality = "";
+    private string? trackingMessage;
+    private OwnReportStatus? trackingResult;
+    private SearchSheet? publicReport;
+
+    private IEnumerable<string> Municipalities => points.Where(MatchesState).Select(point => point.Municipio)
+        .Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase);
+
+    private static readonly CompareInfo SearchComparison = CultureInfo.GetCultureInfo("es-MX").CompareInfo;
+    private const CompareOptions SearchOptions = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+
+    private static bool MatchesPlace(string? value, string filter) =>
+        filter.Length == 0 || SearchComparison.Compare(value?.Trim(), filter, SearchOptions) == 0;
+
+    private bool MatchesState(ReportMapPoint point) => MatchesPlace(MexicanStates.Normalize(point.Estado), state);
+
+    private void ToggleFilters() => filtersOpen = !filtersOpen;
+
+    private void ClearSearchResult()
+    {
+        trackingVersion++;
+        trackingBusy = suggestSignIn = false;
+        trackingResult = null;
+        publicReport = null;
+        trackingMessage = null;
+    }
+
+    private async Task FindStatusAsync()
+    {
+        if (trackingBusy || searchMode != "folio" || string.IsNullOrWhiteSpace(trackingFolio))
+            return;
+
+        ClearSearchResult();
+        var version = trackingVersion;
+        var folio = trackingFolio.Trim();
+        if (Guid.TryParse(folio, out var id))
+            folio = id.ToString("N").ToUpperInvariant();
+        trackingBusy = true;
+        try
+        {
+            var signedIn = (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+            var own = signedIn ? await Reports.GetOwnStatusAsync(folio) : null;
+            var sheet = own is null ? await Sightings.GetPublishedSheetAsync(folio) : null;
+            if (version != trackingVersion)
+                return;
+
+            trackingResult = own;
+            publicReport = sheet;
+            if (own is null && sheet is null)
+            {
+                trackingMessage = signedIn ? "No se encontró un reporte disponible con ese folio."
+                    : "No hay una ficha pública con ese folio. Inicia sesión para consultar un reporte propio.";
+                suggestSignIn = !signedIn;
+                return;
+            }
+
+            await FocusFolioAsync(folio, own, version);
+
+        }
+        catch (Exception exception)
+        {
+            if (version != trackingVersion)
+                return;
+
+            Logger.LogWarning(exception, "No se pudo consultar el folio.");
+            trackingMessage = "No se pudo consultar el folio. Intenta nuevamente.";
+        }
+        finally
+        {
+            if (version == trackingVersion)
+                trackingBusy = false;
+        }
+    }
+
+    private async Task FocusFolioAsync(string folio, OwnReportStatus? own, int version)
+    {
+        var point = points.FirstOrDefault(item => string.Equals(item.Folio, folio, StringComparison.OrdinalIgnoreCase));
+        if (point is null && (own is null || own.IsPublished) && scope != MapScope.Public)
+            await LoadAsync(MapScope.Public);
+        else if (point is null && own is { Coordinates: not null, IsPublished: false } && scope != MapScope.Personal)
+            await LoadAsync(MapScope.Personal);
+
+        if (version != trackingVersion)
+            return;
+
+        point = points.FirstOrDefault(item => string.Equals(item.Folio, folio, StringComparison.OrdinalIgnoreCase));
+        if (point is null)
+            return;
+
+        if (!MatchesFilters(point))
+        {
+            sex = age = state = municipality = "";
+            ApplyFilter();
+        }
+        viewport = new(point.Latitud, point.Longitud, point.Latitud, point.Longitud, 14);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        loading = true;
+        signedIn = (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+        await LoadAsync(MapScope.Public);
+    }
+
+    private Task ChangeScopeAsync(ChangeEventArgs change) =>
+        Enum.TryParse<MapScope>(change.Value?.ToString(), out var selected) && selected != (pendingScope ?? scope)
+            ? LoadAsync(selected) : Task.CompletedTask;
+
+    private async Task LoadAsync(MapScope selected)
+    {
+        var version = ++loadVersion;
+        pendingScope = selected;
+        loading = true;
+        failed = false;
+
+        try
+        {
+            if (selected == MapScope.Public)
+            {
+                var result = await Reports.GetPublicMapAsync(signedIn);
+                if (version != loadVersion)
+                    return;
+                points = result.Points;
+                totalPublished = result.TotalPublished;
+            }
+            else
+            {
+                var result = await Reports.GetOwnMapAsync();
+                if (version != loadVersion)
+                    return;
+                points = result;
+            }
+            scope = selected;
+            municipality = "";
+            hasLoaded = true;
+            ApplyFilter();
+        }
+        catch (Exception exception)
+        {
+            if (version != loadVersion)
+                return;
+
+            Logger.LogWarning(exception, "No se pudieron cargar los puntos del mapa");
+            failed = true;
+        }
+        finally
+        {
+            if (version == loadVersion)
+            {
+                pendingScope = null;
+                loading = false;
+            }
+        }
+    }
+
+    private void ChangeState()
+    {
+        municipality = "";
+        var selected = MexicanStates.All.FirstOrDefault(item => item.Name == state);
+        viewport = selected is null ? new(14.4, -118.5, 32.8, -86.5)
+            : new(selected.South, selected.West, selected.North, selected.East);
+        ApplyFilter();
+    }
+
+    private void ResetMap()
+    {
+        sex = age = state = municipality = "";
+        ChangeState();
+    }
+
+    private static string SexGroup(string? value) => value?.Trim().ToUpperInvariant() switch
+    {
+        "F" or "FEMENINO" or "MUJER" => "female",
+        "M" or "H" or "MASCULINO" or "HOMBRE" => "male",
+        null or "" or "SIN DATO" or "NO ESPECIFICADO" or "DESCONOCIDO" => "unknown",
+        _ => "other"
+    };
+
+    private static string AgeGroup(int? value) => value switch
+    {
+        null => "unknown",
+        < 18 => "minor",
+        < 30 => "young",
+        < 60 => "adult",
+        _ => "senior"
+    };
+
+    private bool MatchesFilters(ReportMapPoint point) =>
+        MatchesState(point) && (sex.Length == 0 || SexGroup(point.Sexo) == sex)
+        && (age.Length == 0 || AgeGroup(point.Details?.AgeAtEvent) == age)
+        && MatchesPlace(point.Municipio, municipality);
+
+    private void ApplyFilter() => pins = points.Where(MatchesFilters).Select(ToPin).ToArray();
+
+    private ReportLocationMap.Pin ToPin(ReportMapPoint point)
+    {
+        string? detailsUrl = null;
+        string? contributionUrl = null;
+        if (!string.IsNullOrWhiteSpace(point.Folio))
+        {
+            detailsUrl = scope == MapScope.Public ? SightingLinks.DetailUrl(point.Folio)
+                : PrivateDetailsUrl(point.Folio);
+            if (point.IsPublished && !point.IsDemo)
+                contributionUrl = ReportActionUrl(SightingLinks.CaptureUrl(point.Folio));
+        }
+
+        return new(point.Latitud, point.Longitud, PointLabel(point), contributionUrl, point.IsMine, point.Nombre,
+            string.Join(", ", new[] { point.Municipio, point.Estado }.Where(value => !string.IsNullOrWhiteSpace(value))),
+            point.Details, point.IsDemo, point.PhotoReportId is { } photoId
+                ? $"/Reports/Photos/{Uri.EscapeDataString(photoId)}/0" : null, detailsUrl);
+    }
+
+    private static string PrivateDetailsUrl(string folio) =>
+        $"/Reports/MyReports?folio={Uri.EscapeDataString(folio)}";
+
+    private string ReportActionUrl(string path) => signedIn ? path : AccountSignInReturn.LoginUrl(path);
+
+    private static string PointLabel(ReportMapPoint point)
+    {
+        var text = string.Join(" · ", new[] { point.Nombre, point.Municipio, point.Estado }
+            .Where(value => !string.IsNullOrWhiteSpace(value)));
+        var label = text.Length == 0 ? "Reporte" : text;
+        if (point.IsDemo) return $"Demostración · {label}";
+        return point.IsMine ? $"Mi reporte · {label}" : label;
+    }
+}

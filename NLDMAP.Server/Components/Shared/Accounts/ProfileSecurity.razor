@@ -1,0 +1,41 @@
+<section id="seguridad" class="profile-section">
+    <h2>Seguridad y sesión</h2>
+    <details class="form-disclosure" open="@HasError">
+        <summary>Cambiar contraseña</summary>
+        <form action="@($"/Account/{Area}/ChangePassword")" method="post" class="form-disclosure-body">
+            <AntiforgeryToken />
+            @if (HasError)
+            {
+                <p class="validation-message" role="alert">@(Status == "mismatch"
+                    ? "La confirmación debe coincidir con la nueva contraseña."
+                    : "Verifica tu contraseña actual y los requisitos de la nueva contraseña.")</p>
+            }
+            <label class="profile-field">Contraseña actual
+                <input name="currentPassword" type="password" autocomplete="current-password" required maxlength="1024" />
+            </label>
+            <label class="profile-field">Nueva contraseña
+                <input name="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" aria-describedby="password-help" />
+            </label>
+            <small id="password-help">Usa al menos 12 caracteres e incluye mayúsculas, minúsculas, un número y un símbolo.</small>
+            <label class="profile-field">Confirmar nueva contraseña
+                <input name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" />
+            </label>
+            <p>Después de guardar, inicia sesión con tu nueva contraseña.</p>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Guardar contraseña</MudButton>
+        </form>
+    </details>
+    <div class="profile-actions">
+        <a href="/Account/ForgotPassword" data-enhance-nav="false">Recuperar contraseña por correo</a>
+        <form method="post" action="@($"/Account/{Area}/Logout")">
+            <AntiforgeryToken />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined">Cerrar sesión</MudButton>
+        </form>
+    </div>
+</section>
+
+@code {
+    [Parameter] public bool IsAdmin { get; set; }
+    [Parameter] public string? Status { get; set; }
+    private bool HasError => Status is "mismatch" or "invalid";
+    private string Area => IsAdmin ? "Admin" : "Public";
+}

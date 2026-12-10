@@ -1,0 +1,12 @@
+<div class="portal-auth">
+    <PortalBrand />
+    <MudContainer MaxWidth="MaxWidth.Small">
+        <MudPaper Outlined="true" Elevation="0" Class="bento-card portal-form-card">
+            @ChildContent
+        </MudPaper>
+    </MudContainer>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

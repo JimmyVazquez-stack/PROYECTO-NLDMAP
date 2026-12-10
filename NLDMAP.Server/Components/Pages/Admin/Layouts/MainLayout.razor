@@ -1,0 +1,24 @@
+@inherits LayoutComponentBase
+
+<div class="admin-layout-container">
+    <aside class="sidebar">
+        <h4>NLDMAP Admin</h4>
+        <nav>
+            <a href="/Admin" class="sidebar-link">Dashboard</a>
+            @* Los enlaces de navegación se poblarán dinámicamente o listarán aquí: *@
+            <a href="/Admin/Users" class="sidebar-link">Usuarios</a>
+            <a href="/Admin/Roles" class="sidebar-link">Roles y Permisos</a>
+            <a href="/Admin/Catalogs" class="sidebar-link">Catálogos</a>
+            <a href="/Admin/Reports" class="sidebar-link">Reportes</a>
+        </nav>
+    </aside>
+    <main class="content-area">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
