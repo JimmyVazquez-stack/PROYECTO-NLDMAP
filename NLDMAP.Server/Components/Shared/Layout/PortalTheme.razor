@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Http
+@inject IJSRuntime JS
+
+<MudThemeProvider Theme="@theme" IsDarkMode="@(IsDarkMode ?? savedDarkMode)" />
+
+@code {
+    [Parameter] public bool? IsDarkMode { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private readonly MudTheme theme = NldmapTheme.Create();
+    private bool savedDarkMode;
+
+    protected override void OnInitialized()
+    {
+        savedDarkMode = HttpContext?.Request.Cookies["nldmap-theme"] == "dark";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || IsDarkMode.HasValue)
+            return;
+
+        try
+        {
+            var preference = await JS.InvokeAsync<bool?>("nldmapTheme.get");
+            if (preference is { } dark && savedDarkMode != dark)
+            {
+                savedDarkMode = dark;
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+    }
+}

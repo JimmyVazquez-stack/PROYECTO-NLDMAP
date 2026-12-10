@@ -1,0 +1,46 @@
+.account-photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.4rem;
+}
+
+.account-photo-preview {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 6.25rem;
+    block-size: 6.25rem;
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 50%;
+    color: var(--mud-palette-primary);
+    background: var(--mud-palette-primary-hover);
+}
+
+.account-photo-preview img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+.account-photo-form, .account-photo-field { display: grid; gap: .5rem; min-inline-size: 0; }
+.account-photo-field input { max-inline-size: 100%; }
+
+.account-demographic-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .85rem 1.1rem;
+}
+
+.account-demographic-fields ::deep select {
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: .7rem .8rem;
+    border: 1px solid var(--mud-palette-text-secondary);
+    border-radius: .55rem;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    font-weight: 400;
+}

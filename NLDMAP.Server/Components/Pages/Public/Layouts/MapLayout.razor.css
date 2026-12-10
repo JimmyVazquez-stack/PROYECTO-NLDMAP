@@ -1,0 +1,34 @@
+.map-layout { position: relative; isolation: isolate; min-height: max(30rem, 100dvh); }
+.map-layout-view { position: absolute; inset: 0; display: flex; }
+
+.map-layout-header {
+    position: absolute;
+    top: .65rem;
+    left: 50%;
+    z-index: 3;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: min(27rem, calc(100% - 1.4rem));
+    padding: .28rem .4rem .28rem .65rem;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 1.3rem;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    box-shadow: 0 .25rem 1rem rgb(20 47 44 / 18%);
+}
+.map-layout-header nav { display: flex; align-items: center; flex: none; }
+.map-layout-header ::deep .mud-icon-button { color: var(--mud-palette-primary); }
+.map-layout-footer {
+    position: absolute;
+    inset: auto 0 2.5rem;
+    text-align: center;
+    z-index: 2;
+    pointer-events: none;
+    color: #233f39;
+    text-shadow: 0 1px 3px #fff, 0 0 8px #fff, 0 0 8px #fff;
+    font-size: .72rem;
+    font-weight: 700;
+}

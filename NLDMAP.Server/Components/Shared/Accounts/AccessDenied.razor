@@ -1,0 +1,38 @@
+@page "/Account/AccessDenied"
+@layout AuthLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+@using Microsoft.AspNetCore.Http
+
+<PageTitle>Acceso denegado | NLDMAP</PageTitle>
+
+<PortalTheme />
+
+<AccountFormCard>
+    <MudStack Spacing="3">
+        <MudText id="access-denied-title" Typo="Typo.h4" HtmlTag="h1">
+            Acceso denegado
+        </MudText>
+        <MudText Typo="Typo.body1">
+            Tu cuenta no tiene permiso para acceder a esta página.
+        </MudText>
+        <MudText Typo="Typo.body2" Style="color: var(--mud-palette-text-secondary);">
+            Si necesitas acceso, solicítalo al administrador del sistema.
+        </MudText>
+
+        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="mt-2">
+            <MudButton Href="/" Color="Color.Primary" Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Home">
+                Volver al inicio
+            </MudButton>
+            <MudButton Href="/Account/Login" Variant="Variant.Outlined"
+                       data-enhance-nav="false">
+                Entrar con otra cuenta
+            </MudButton>
+        </MudStack>
+    </MudStack>
+</AccountFormCard>
+
+@code {
+}

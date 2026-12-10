@@ -1,0 +1,12 @@
+@page "/Admin/Reports"
+@layout AdministrationLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsRead)]
+@using NLDMAP.Server.Components.Shared.Reports
+
+<PageTitle>Buscar reportes | NLDMAP</PageTitle>
+
+<ReportList Title="Buscar reportes" All="true" SearchOnly="true" LinkedFolio="@Folio" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "folio")] public string? Folio { get; set; }
+}
