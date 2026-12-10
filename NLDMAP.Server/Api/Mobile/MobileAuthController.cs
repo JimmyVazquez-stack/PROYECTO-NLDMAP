@@ -32,7 +32,7 @@ public sealed class MobileAuthController(
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var user = await users.FindByEmailAsync(request.Email.Trim());
-        if (user is null || !RoleNames.IsCitizenAccount(await users.GetRolesAsync(user)))
+        if (user is null || !RoleNames.HasCitizenProfile(await users.GetRolesAsync(user)))
             return InvalidLogin();
 
         var result = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
@@ -63,7 +63,7 @@ public sealed class MobileAuthController(
     {
         try
         {
-            await lifecycle.RequestPasswordResetAsync(request.Email, AccountAudience.Citizen);
+            await lifecycle.RequestPasswordResetAsync(request.Email);
         }
         catch (Exception)
         {
@@ -143,7 +143,7 @@ public sealed class MobileAuthController(
         var user = await signIn.ValidateSecurityStampAsync(principal);
         if (user is null || !await signIn.CanSignInAsync(user) ||
             await users.IsLockedOutAsync(user) || await users.GetTwoFactorEnabledAsync(user) ||
-            !RoleNames.IsCitizenAccount(await users.GetRolesAsync(user)))
+            !RoleNames.HasCitizenProfile(await users.GetRolesAsync(user)))
             return null;
 
         return user;

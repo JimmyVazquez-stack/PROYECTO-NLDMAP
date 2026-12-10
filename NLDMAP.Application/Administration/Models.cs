@@ -10,7 +10,6 @@ public interface ICurrentActor { Task<ActorSession> GetAsync(); }
 public sealed class AdministrationException(string message) : Exception(message);
 public sealed record AdminAccess(string UserId, string Name, bool IsAdministrator, string[] Permissions)
 {
-    public bool IsReportManager { get; init; }
     public bool Allows(string permission) => IsAdministrator || Permissions.Contains(permission);
 }
 public sealed record PageResult<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize)

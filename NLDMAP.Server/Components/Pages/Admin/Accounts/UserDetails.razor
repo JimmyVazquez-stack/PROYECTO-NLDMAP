@@ -1,5 +1,5 @@
 ﻿@page "/Admin/Users/{UserId}"
-@using NLDMAP.Server.Components.Layout.Admin
+@using NLDMAP.Server.Components.Pages.Admin.Layouts
 @layout AdministrationLayout
 @attribute [Authorize(Policy = PermissionNames.UsersRead)]
 @inherits AdminPageBase
@@ -134,7 +134,7 @@
                         {
                             <MudText Typo="Typo.body2">El rol público cambia al completar el perfil.</MudText>
                         }
-                        else if (CanAssignRoles)
+                        if (CanAssignRoles)
                         {
                             <MudText Typo="Typo.body2">
                                 Los cambios de roles requieren que esta cuenta vuelva a iniciar sesión.
@@ -142,7 +142,7 @@
                         }
 
                         @foreach (var role in roles.Where(role =>
-                            HasCitizenRole ? user.RoleIds.Contains(role.Id) : !RoleNames.IsCitizenRole(role.Name)))
+                            !RoleNames.IsCitizenRole(role.Name) || user.RoleIds.Contains(role.Id)))
                         {
                             <MudCheckBox T="bool" Label="@role.Name" Color="Color.Primary"
                                          Value="@selected.Contains(role.Id)"
@@ -180,7 +180,7 @@
     private bool CanChangeStatus => Access?.Allows(PermissionNames.UsersStatus) == true;
     private bool HasCitizenRole => user is not null && roles.Any(role =>
         user.RoleIds.Contains(role.Id) && RoleNames.IsCitizenRole(role.Name));
-    private bool CanAssignRoles => !HasCitizenRole && Access?.Allows(PermissionNames.RolesAssign) == true;
+    private bool CanAssignRoles => Access?.Allows(PermissionNames.RolesAssign) == true;
 
     protected override async Task LoadAsync()
     {

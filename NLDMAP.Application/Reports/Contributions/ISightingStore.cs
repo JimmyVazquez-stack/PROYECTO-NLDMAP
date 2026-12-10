@@ -8,7 +8,7 @@ public sealed record PublishedReport(string Folio, string? Municipality, string?
     public string Location => string.Join(", ", new[] { Municipality, State }.Where(value => !string.IsNullOrWhiteSpace(value)));
 }
 
-public sealed record SearchSheet(PublishedReport Report, string Name, string? Description, string? Date);
+public sealed record SearchSheet(PublishedReport Report, string Name, string? Description, string? Date, int PhotoCount = 0, bool IsDemo = false);
 public sealed record SightingImage(string Name, string ContentType, byte[] Bytes);
 public sealed record SightingSubmission(string Folio, string ReportFolio, DateTime SubmittedUtc, string Status);
 public sealed record SightingInput(string Id, string ReportFolio, DateTime Date, TimeSpan? Time, string Place,

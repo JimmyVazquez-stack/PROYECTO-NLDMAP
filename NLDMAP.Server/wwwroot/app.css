@@ -169,3 +169,84 @@ h1.mud-typography-h4, h1.mud-typography-h5 {
     .records-query { flex-basis: 100%; }
     .form-summary { grid-template-columns: 1fr; }
 }
+
+.admin-shell .admin-main-content {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--mud-palette-background) 92%, var(--mud-palette-primary)), var(--mud-palette-background) 42%);
+}
+.admin-shell .portal-admin-header {
+    background: linear-gradient(110deg, var(--mud-palette-appbar-background), color-mix(in srgb, var(--mud-palette-appbar-background) 94%, transparent));
+    backdrop-filter: blur(12px);
+}
+.admin-shell .admin-drawer {
+    background: linear-gradient(165deg, var(--mud-palette-drawer-background), color-mix(in srgb, var(--mud-palette-drawer-background) 88%, #13191d));
+}
+
+.profile-page { display: grid; gap: 1.1rem; max-width: 64rem; margin-inline: auto; }
+.public-profile { max-width: 55rem; padding: clamp(1rem, 3vw, 2.5rem); }
+.profile-page h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 680; letter-spacing: -.04em; }
+.profile-section { display: grid; gap: .95rem; min-width: 0; padding: clamp(1rem, 2.5vw, 1.75rem); background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider); border-radius: 1rem; }
+.profile-section h2 { font-size: 1.2rem; font-weight: 650; }
+.profile-section p, .profile-section small { overflow-wrap: anywhere; }
+.profile-form, .profile-field { display: grid; gap: .4rem; }
+.profile-form { gap: .75rem; }
+.profile-field { font-weight: 600; }
+.profile-field input { width: 100%; min-width: 0; padding: .7rem .8rem; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); font: inherit; font-weight: 400; border: 1px solid var(--mud-palette-text-secondary); border-radius: .55rem; }
+.profile-section button { justify-self: start; }
+.profile-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; }
+.profile-actions a { color: var(--mud-palette-primary); text-decoration: underline; }
+.profile-permissions { padding: 1rem 2rem; list-style: disc; }
+
+.basemap-control {
+    max-width: min(13rem, 58vw); padding: .55rem .8rem; border: 1px solid #cbd3d5;
+    border-radius: .65rem; background: #fff; color: #24383a; font: 600 .84rem/1.4 system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgb(15 30 35 / 14%);
+}
+.basemap-control summary { cursor: pointer; list-style: disclosure-closed inside; }
+.basemap-control[open] summary { list-style-type: disclosure-open; }
+.basemap-control select { display: block; margin: .65rem 0; width: 100%; padding: .4rem; border: 1px solid #87979a; border-radius: .35rem; background: white; color: inherit; font: inherit; }
+.basemap-control label { display: flex; gap: .5rem; align-items: center; }
+.basemap-control input { accent-color: #28635e; }
+.basemap-status:not(:empty) { display: block; margin-top: .55rem; font-weight: 400; }
+
+
+.report-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: .7rem;
+    list-style: none;
+    margin: .5rem 0;
+    padding: 0;
+}
+.report-photo-grid img {
+    display: block;
+    width: 100%;
+    height: clamp(8rem, 19vw, 13rem);
+    object-fit: contain;
+    border: 1px solid var(--mud-palette-divider);
+    background: var(--mud-palette-background-gray);
+    border-radius: .55rem;
+}
+
+.bento-card {
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 1rem;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+}
+
+.report-state-unvalidated { --report-state-color: #606b76; }
+.report-loading-slot { min-height: .25rem; }
+.report-state-reviewed { --report-state-color: #9b5800; }
+.report-state-validated { --report-state-color: #255f9b; }
+.report-state-published { --report-state-color: #177146; }
+.admin-map-dashboard .report-state-mixed { --report-state-color: #32343f; }
+
+.admin-report-state-button {
+    border: 1px solid var(--report-state-color);
+    background: var(--report-state-color);
+    color: #fff;
+    cursor: pointer;
+}
+
+.admin-report-state-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
+.admin-report-state-button:focus-visible { outline: 2px solid var(--mud-palette-text-primary); outline-offset: 2px; }

@@ -1,11 +1,12 @@
-@page "/reports/published"
+@page "/Reports/Published"
 @layout ReportLayout
-@attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
+@attribute [AllowAnonymous]
+@using NLDMAP.Server.Security.Authentication
 
 <PageTitle>Ficha de búsqueda | Búsqueda Tlaxcala</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <MudStack Spacing="3">
-        <MudLink Href="/mapa">Volver al mapa</MudLink>
+        <MudLink Href="/Map">Volver al mapa</MudLink>
         <MudText Typo="Typo.h4" HtmlTag="h1">Ficha de búsqueda</MudText>
         @if (loading)
         {
@@ -21,18 +22,46 @@
                 <MudStack Spacing="2">
                     <MudText Typo="Typo.caption">Folio @sheet.Report.Folio</MudText>
                     <MudText Typo="Typo.h5" HtmlTag="h2">@sheet.Name</MudText>
+                    @if (sheet.IsDemo)
+                    {
+                        <MudText Typo="Typo.body2">Caso ficticio de demostración</MudText>
+                        <div class="report-photo-grid">
+                            <img src="@Assets["images/report-photo-placeholder.svg"]" alt="Imagen de ejemplo" />
+                        </div>
+                    }
+                    else if (sheet.PhotoCount > 0)
+                    {
+                        <div class="report-photo-grid">
+                            @for (var index = 0; index < sheet.PhotoCount; index++)
+                            {
+                                <img src="@($"/Reports/Photos/{Uri.EscapeDataString(sheet.Report.Folio)}/{index}")"
+                                     alt="@($"Foto {index + 1} de {sheet.Name}")" loading="lazy" />
+                            }
+                        </div>
+                    }
                     @if (sheet.Report.Location.Length > 0) { <MudText><strong>Lugar de los hechos</strong> · @sheet.Report.Location</MudText> }
                     @if (sheet.Date is not null) { <MudText><strong>Fecha de los hechos</strong> · @sheet.Date</MudText> }
                     @if (!string.IsNullOrWhiteSpace(sheet.Description)) { <MudText><strong>Rasgos identificativos</strong> · @sheet.Description</MudText> }
                 </MudStack>
             </MudPaper>
-            <MudPaper Outlined="true" Class="pa-6">
-                <MudStack Spacing="2">
-                    <MudText Typo="Typo.h6" HtmlTag="h2">¿Viste a esta persona?</MudText>
-                    <MudText>Si recuerdas dónde y cuándo, puedes aportar esa información a este reporte.</MudText>
-                    <MudButton Href="@SightingLinks.CaptureUrl(sheet.Report.Folio)" Class="align-self-start" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Registrar avistamiento</MudButton>
-                </MudStack>
-            </MudPaper>
+            @if (!sheet.IsDemo)
+            {
+                <MudPaper Outlined="true" Class="pa-6">
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.h6" HtmlTag="h2">¿Viste a esta persona?</MudText>
+                        <MudText>Si recuerdas dónde y cuándo, puedes aportar esa información a este reporte.</MudText>
+                        <AuthorizeView>
+                            <Authorized>@SightingAction(SightingLinks.CaptureUrl(sheet.Report.Folio))</Authorized>
+                            <NotAuthorized>@SightingAction(AccountSignInReturn.LoginUrl(SightingLinks.CaptureUrl(sheet.Report.Folio)))</NotAuthorized>
+                        </AuthorizeView>
+                    </MudStack>
+                </MudPaper>
+            }
         }
     </MudStack>
 </MudContainer>
+
+@code {
+    private RenderFragment SightingAction(string href) => @<MudButton Href="@href" Class="align-self-start"
+        Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Agregar avistamiento</MudButton>;
+}

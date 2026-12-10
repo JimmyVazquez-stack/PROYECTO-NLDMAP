@@ -1,181 +1,73 @@
-﻿@page "/Admin"
-@using NLDMAP.Server.Components.Layout.Admin
+@page "/Admin"
+@using NLDMAP.Server.Components.Pages.Admin.Layouts
 @layout AdministrationLayout
 @attribute [Authorize(Policy = PermissionNames.Access)]
 @inherits AdminPageBase
 
 <PageTitle>Administración | NLDMAP</PageTitle>
 
-<MudStack Spacing="4">
-
-    @* =====================================
-       ENCABEZADO
-       ===================================== *@
-
-    <MudStack Spacing="2">
-
-        <MudText Typo="Typo.h4"
-                 HtmlTag="h1"
-                 Class="fw-bold">
-            Administración del sistema
-        </MudText>
-
-        <MudText Typo="Typo.body1"
-                 Class="admin-description">
-            Gestiona los usuarios, permisos, catálogos
-            y demás herramientas administrativas.
-        </MudText>
-
-        @if (Access is { } currentAccess)
-        {
-            <MudStack Row="true"
-                      AlignItems="AlignItems.Center"
-                      Spacing="1">
-
-                <MudIcon
-                    Icon="@Icons.Material.Outlined.AccountCircle"
-                    Color="Color.Primary"
-                    Size="Size.Small" />
-
-                <MudText Typo="Typo.body2">
-                    Sesión:
-                    <strong>@currentAccess.Name</strong>
-                </MudText>
-
-            </MudStack>
-        }
-
-    </MudStack>
-
-
-    @* =====================================
-       MENSAJES Y ESTADO DE CARGA
-       ===================================== *@
-
-    @if (!string.IsNullOrEmpty(Error))
+<section class="dashboard" aria-labelledby="dashboard-title">
+    <header>
+        <h1 id="dashboard-title">Panel de administración</h1>
+    </header>
+    @if (Error is not null)
     {
-        <MudAlert Severity="Severity.Error"
-                  Variant="Variant.Outlined"
-                  role="alert">
-            @Error
-        </MudAlert>
+        <MudAlert Severity="Severity.Error" role="alert">@Error</MudAlert>
     }
-
-    @if (!string.IsNullOrEmpty(Notice))
-    {
-        <MudAlert Severity="Severity.Success"
-                  Variant="Variant.Outlined"
-                  role="status">
-            @Notice
-        </MudAlert>
-    }
-
     @if (Busy)
     {
-        <MudProgressLinear
-            Color="Color.Primary"
-            Indeterminate="true"
-            aria-label="Cargando administración" />
+        <MudProgressLinear Indeterminate="true" aria-label="Cargando administración" />
     }
-
-
-    @* =====================================
-       MÓDULOS ADMINISTRATIVOS
-       ===================================== *@
-
     @if (Access is { } access)
     {
-        <MudGrid Spacing="3">
-
-            @foreach (var module in VisibleModules(access))
+        <nav class="bento-grid" aria-label="Herramientas administrativas">
+            @if (access.Allows(PermissionNames.ReportsRead))
             {
-                <MudItem xs="12" sm="6" lg="4">
-
-                    <a href="@module.Url"
-                       class="admin-module-link">
-
-                        <MudCard Elevation="0"
-                                 Class="admin-module-card">
-
-                            <MudCardContent Class="admin-module-content">
-
-                                @* Icono del módulo *@
-
-                                <MudPaper Elevation="0"
-                                          Class="admin-module-icon">
-
-                                    <MudIcon
-                                        Icon="@module.Icon"
-                                        Color="Color.Primary"
-                                        Size="Size.Large" />
-
-                                </MudPaper>
-
-                                @* Nombre y descripción *@
-
-                                <MudText Typo="Typo.h6"
-                                         HtmlTag="h2"
-                                         Class="admin-module-title">
-                                    @module.Name
-                                </MudText>
-
-                                <MudText Typo="Typo.body2"
-                                         Class="admin-module-description">
-                                    @module.Description
-                                </MudText>
-
-                                <MudSpacer />
-
-                                @* Indicador de navegación *@
-
-                                <MudStack Row="true"
-                                          AlignItems="AlignItems.Center"
-                                          Justify="Justify.FlexEnd"
-                                          Spacing="1"
-                                          Class="admin-module-action">
-
-                                    <MudText Typo="Typo.body2">
-                                        Acceder
-                                    </MudText>
-
-                                    <MudIcon
-                                        Icon="@Icons.Material.Filled.ArrowForward"
-                                        Size="Size.Small" />
-
-                                </MudStack>
-
-                            </MudCardContent>
-
-                        </MudCard>
-
-                    </a>
-
-                </MudItem>
+                <section class="bento-card tile report-tile">
+                    <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.Description" /></span>
+                    <h2>Reportes</h2>
+                    <p>Busca un reporte o abre la bandeja de revisión.</p>
+                    <div class="report-actions">
+                        <a href="/Admin/Reports">Buscar reportes</a>
+                        <a href="/Admin/Reports/Review">Revisar reportes</a>
+                    </div>
+                </section>
             }
-
-        </MudGrid>
+            @if (access.Allows(PermissionNames.ReportsMap) || access.Allows(PermissionNames.ReportsAnalyze))
+            {
+                <section class="bento-card tile report-tile">
+                    <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.Analytics" /></span>
+                    <h2>Análisis</h2>
+                    <div class="report-actions">
+                        @if (access.Allows(PermissionNames.ReportsMap))
+                        {
+                            <a href="/Admin/Analysis/Map">Mapa de reportes</a>
+                        }
+                        @if (access.Allows(PermissionNames.ReportsAnalyze))
+                        {
+                            <a href="/Admin/Analysis/Reports">Análisis de reportes</a>
+                        }
+                    </div>
+                </section>
+            }
+            @foreach (var module in modules.Where(module => access.Allows(module.Permission)))
+            {
+                <a class="bento-card tile module-tile" href="@module.Url">
+                    <span class="tile-icon"><MudIcon Icon="@module.Icon" /></span>
+                    <h2>@module.Name</h2><p>@module.Description</p>
+                    <span class="tile-arrow" aria-hidden="true">↗</span>
+                </a>
+            }
+            <a href="/Admin/Profile" class="bento-card tile module-tile">
+                <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.AccountCircle" /></span>
+                <h2>Mi perfil</h2><p>Actualiza tus datos de contacto y administra el acceso a tu cuenta.</p>
+                <span class="tile-arrow" aria-hidden="true">↗</span>
+            </a>
+        </nav>
     }
-
-</MudStack>
-
+</section>
 
 @code {
-
-    // =====================================
-    // MÓDULOS DEL SISTEMA
-    // =====================================
-
-    private static IEnumerable<(string Name, string Description, string Url, string Icon)> VisibleModules(AdminAccess access)
-    {
-        var read = access.Allows(PermissionNames.ReportsRead);
-        if (read || access.Allows(PermissionNames.ReportsAnalyze))
-            yield return ("Reportes", "Consulta los reportes y las herramientas disponibles para tu cuenta.",
-                read ? "/Admin/Reports" : "/admin/analisis/reportes", Icons.Material.Outlined.Description);
-
-        foreach (var module in modules.Where(module => access.Allows(module.Permission)))
-            yield return (module.Name, module.Description, module.Url, module.Icon);
-    }
-
     private static readonly (
         string Name,
         string Description,

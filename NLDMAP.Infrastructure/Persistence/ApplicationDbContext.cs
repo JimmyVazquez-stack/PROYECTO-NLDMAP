@@ -10,6 +10,8 @@ namespace NLDMAP.Infrastructure.Persistence
     {
         public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
         public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
+        public DbSet<AccountDemographicRow> AccountDemographics => Set<AccountDemographicRow>();
+        public DbSet<AccountProfilePhotoRow> AccountProfilePhotos => Set<AccountProfilePhotoRow>();
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
@@ -19,6 +21,24 @@ namespace NLDMAP.Infrastructure.Persistence
             base.OnModelCreating(builder);
             builder.Entity<ApplicationUser>().Property(u => u.DisplayName).HasMaxLength(120);
             builder.Entity<ApplicationUser>().Property(u => u.IsActive).HasDefaultValue(true);
+            builder.Entity<AccountDemographicRow>(e =>
+            {
+                e.HasKey(x => x.UserId);
+                e.HasOne<ApplicationUser>().WithOne().HasForeignKey<AccountDemographicRow>(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                e.Property(x => x.Sex).HasMaxLength(24);
+                e.Property(x => x.Municipality).HasMaxLength(100);
+                e.Property(x => x.State).HasMaxLength(100);
+                e.Property(x => x.Country).HasMaxLength(100);
+                e.Property(x => x.Occupation).HasMaxLength(120);
+                e.Property(x => x.Education).HasMaxLength(24);
+            });
+            builder.Entity<AccountProfilePhotoRow>(e =>
+            {
+                e.HasKey(x => x.UserId);
+                e.HasOne<ApplicationUser>().WithOne().HasForeignKey<AccountProfilePhotoRow>(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
             builder.Entity<AuditEntry>(e =>
             {
                 e.HasIndex(x => x.OccurredAtUtc);

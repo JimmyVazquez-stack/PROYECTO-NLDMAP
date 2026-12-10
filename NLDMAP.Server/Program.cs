@@ -63,7 +63,7 @@ if (!app.Environment.IsDevelopment())
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/api/mobile"),
     web => web.UseStatusCodePagesWithReExecute(
-        "/not-found", // Mantener la ruta base para el 404 público
+        "/NotFound",
         createScopeForStatusCodePages: true));
 
 // NOTA: La diferenciación entre 404 Admin y Público debe gestionarse en el circuito interactivo
@@ -72,6 +72,7 @@ app.UseWhen(
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseNldmapPageUrls();
 
 app.UseAuthentication();
 app.UseAuthorization();

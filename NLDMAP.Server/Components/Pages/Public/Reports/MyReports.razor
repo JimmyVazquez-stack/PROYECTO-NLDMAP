@@ -1,9 +1,7 @@
 @page "/Reports/MyReports"
-@page "/Reports/My-reports"
-@page "/reportes/mis-reportes"
 @layout ReportLayout
 @attribute [Authorize]
-@using NLDMAP.Server.Components.Reports.Shared
+@using NLDMAP.Server.Components.Shared.Reports
 @using NLDMAP.Application.Reports.Contributions
 @inject SightingService Sightings
 @inject ILogger<MyReports> Logger
@@ -12,21 +10,23 @@
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     <MudText Typo="Typo.h4" HtmlTag="h1">Mis envíos</MudText>
-    <MudTabs>
+    <MudTabs KeepPanelsAlive="true" LazyLoadPanels="true">
         <MudTabPanel Text="Mis reportes">
-            <ReportList Title="Mis reportes" />
+            <ReportList Title="Mis reportes" LinkedFolio="@Folio" />
         </MudTabPanel>
         <MudTabPanel Text="Mis aportaciones">
-            @if (loading)
-            {
-                <MudProgressLinear Indeterminate="true" aria-label="Cargando aportaciones" />
-            }
-            else if (failed)
+            <div class="report-loading-slot">
+                @if (loading)
+                {
+                    <MudProgressLinear Indeterminate="true" aria-label="Cargando aportaciones" />
+                }
+            </div>
+            @if (failed)
             {
                 <MudAlert Severity="Severity.Error">No se pudieron cargar tus aportaciones.</MudAlert>
                 <MudButton OnClick="() => LoadAsync(submissions.Page)">Reintentar</MudButton>
             }
-            else
+            @if (hasSubmissions)
             {
                 <MudTable Items="submissions.Items">
                     <HeaderContent><MudTh>Folio</MudTh><MudTh>Reporte</MudTh><MudTh>Fecha de envío</MudTh><MudTh>Estado</MudTh></HeaderContent>
@@ -45,8 +45,10 @@
 </MudContainer>
 
 @code {
+    [SupplyParameterFromQuery(Name = "folio")] public string? Folio { get; set; }
+
     private PageResult<SightingSubmission> submissions = new([], 0, 1, 20);
-    private bool loading, failed;
+    private bool loading, failed, hasSubmissions;
 
     protected override Task OnInitializedAsync() => LoadAsync(1);
 
@@ -54,7 +56,11 @@
     {
         loading = true;
         failed = false;
-        try { submissions = await Sightings.GetMineAsync(page); }
+        try
+        {
+            submissions = await Sightings.GetMineAsync(page);
+            hasSubmissions = true;
+        }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "No se pudieron cargar las aportaciones de la cuenta");

@@ -1,11 +1,10 @@
 @page "/Admin/Reports/Review"
-@page "/report-manager/reports/review"
-@page "/reports/review"
 @layout AdministrationLayout
 @inherits AdminPageBase
 @attribute [Authorize(Policy = PermissionNames.ReportsRead)]
 @using NLDMAP.Application.Reports
-@using NLDMAP.Server.Components.Reports.Shared
+@using NLDMAP.Server.Components.Pages.Admin.Reports
+@using NLDMAP.Server.Components.Shared.Reports
 
 <PageTitle>Revisión de reportes | NLDMAP</PageTitle>
 <MudStack Spacing="3">
@@ -21,7 +20,7 @@
     @if (Notice != null) { <MudAlert Severity="Severity.Success" role="status">@Notice</MudAlert> }
     @if (selected is not null && publicationPreview)
     {
-        <PublicationPreview Review="selected" Busy="Busy" Back="() => publicationPreview = false" Publish="Publish" />
+        <PublicationPreview @key="selected" Review="selected" Busy="Busy" Back="() => publicationPreview = false" Save="SavePublication" />
     }
     else if (selected is not null && correcting)
     {
@@ -31,13 +30,21 @@
     {
         <MudButton OnClick="Close" Disabled="Busy" StartIcon="@Icons.Material.Outlined.ArrowBack">Volver a la bandeja</MudButton>
 
-        @if (selected.CanAct && !selected.Published)
+        @if (selected.PublicationPending)
         {
-            @if (selected.Pending)
+            <MudAlert Severity="Severity.Warning">La revisión guardada todavía no aparece en la ficha pública.</MudAlert>
+        }
+        @if (selected.CanAct)
+        {
+            @if (selected.Published && selected.Validated && selected.Report.AutorizaPublicacion)
+            {
+                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="Busy" OnClick="() => publicationPreview = true">Actualizar ficha pública</MudButton>
+            }
+            else if (selected.Pending)
             {
                 <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="() => correcting = true">Validar contenido</MudButton>
             }
-            else if (selected.Validated)
+            else if (selected.Validated && !selected.Published)
             {
                 <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => publicationPreview = true">Vista previa de publicación</MudButton>
             }
@@ -46,12 +53,18 @@
     }
     else
     {
-        <MudTabs ActivePanelIndex="@((int)stage)" ActivePanelIndexChanged="ChangeTab" Elevation="2" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-3 pa-md-6">
-            <MudTabPanel Text="Recién añadidos">@Entries</MudTabPanel>
-            <MudTabPanel Text="En proceso">@Entries</MudTabPanel>
-            <MudTabPanel Text="Revisados">@Entries</MudTabPanel>
-            <MudTabPanel Text="Publicados">@Entries</MudTabPanel>
-        </MudTabs>
+        <div class="review-stages" role="group" aria-label="Filtrar por estado del reporte">
+            @foreach (var option in ReportStageOptions.All)
+            {
+                <button type="button" class="admin-report-state-button review-stage @option.CssClass"
+                        aria-pressed="@(stage == option.Value ? "true" : "false")" @onclick="() => ChangeStage(option.Value)">
+                    @option.Label
+                </button>
+            }
+        </div>
+        <section class="bento-card review-results" aria-label="Reportes del estado seleccionado" aria-busy="@(loading || Busy ? "true" : "false")">
+            @Entries
+        </section>
     }
 </MudStack>
 
@@ -59,48 +72,50 @@
     private RenderFragment Entries => @<MudStack Spacing="3">
         <MudTextField T="string" Label="Buscar folio o persona" Value="@search" ValueChanged="ChangeSearch"
                       Immediate="true" DebounceInterval="300" MaxLength="120" Clearable="true" Variant="Variant.Outlined" Style="max-width:32rem" />
-        @if (loading || Busy)
-        {
-            <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
-        }
-        else if (loadError is null && Error is null)
-        {
-            <MudTable T="ReportRow" Items="result.Items" Breakpoint="Breakpoint.Sm" Hover="true" Elevation="0">
-                <HeaderContent>
-                    <MudTh>Persona reportada</MudTh>
-                    <MudTh>Registro</MudTh>
-                    <MudTh>Revisión</MudTh>
-                    <MudTh>Publicación</MudTh>
-                    <MudTh>Acciones</MudTh>
-                </HeaderContent>
-                <RowTemplate Context="row">
-                    <MudTd DataLabel="Persona reportada">
-                        <div class="record-identity">
-                            <strong>@row.Persona</strong>
-                            <span>Folio @row.Id</span>
-                        </div>
-                    </MudTd>
-                    <MudTd DataLabel="Registro">@ReportDetails.RegistrationDate(row.RegistradoUtc)</MudTd>
-                    <MudTd DataLabel="Revisión">
-                        <ReviewStatus Status="@row.EstadoRevision" />
-                    </MudTd>
-                    <MudTd DataLabel="Publicación">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                                 Color="@(row.Publicacion == "Publicado" ? Color.Success : Color.Default)">@row.Publicacion</MudChip>
-                    </MudTd>
-                    <MudTd DataLabel="Acciones">
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
-                                   OnClick="() => Open(row.Id)">Abrir reporte</MudButton>
-                    </MudTd>
-                </RowTemplate>
-                <NoRecordsContent>
-                    <MudText Class="pa-4" role="status">No hay reportes que coincidan en esta pestaña.</MudText>
-                </NoRecordsContent>
-            </MudTable>
-        }
-        @if (!loading && !Busy && loadError is null && Error is null)
-        {
-            <Pager Total="result.Total" Page="result.Page" Pages="result.TotalPages" Changed="Refresh" />
-        }
+        <div class="report-loading-slot">
+            @if (loading || Busy)
+            {
+                <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
+            }
+        </div>
+        <MudTable T="ReportRow" Items="result.Items" Breakpoint="Breakpoint.Sm" Hover="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>Persona reportada</MudTh>
+                <MudTh>Registro</MudTh>
+                <MudTh>Estado</MudTh>
+                <MudTh>Acciones</MudTh>
+            </HeaderContent>
+            <RowTemplate Context="row">
+                @{ var option = ReportStageOptions.For(row.ReviewStatus); }
+                <MudTd DataLabel="Persona reportada">
+                    <div class="record-identity">
+                        <strong>@row.Persona</strong>
+                        <span>Folio @row.Id</span>
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Registro">@ReportDetails.RegistrationDate(row.RegistradoUtc)</MudTd>
+                <MudTd DataLabel="Estado">
+                    <div class="review-row-status">
+                        <span class="review-status @option.CssClass">@option.Label</span>
+                        @if (row.ReviewStatus != MapReviewStatus.Published &&
+                             !string.Equals(row.EstadoRevision, option.Label, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <span class="review-status-detail">@row.EstadoRevision</span>
+                        }
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Acciones">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               Disabled="@(loading || Busy)" OnClick="() => Open(row.Id)">Abrir reporte</MudButton>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                @if (!loading && !Busy && loadError is null)
+                {
+                    <MudText Class="pa-4" role="status">No hay reportes que coincidan en este estado.</MudText>
+                }
+            </NoRecordsContent>
+        </MudTable>
+        <Pager Total="result.Total" Page="result.Page" Pages="result.TotalPages" Busy="@(loading || Busy)" Changed="Refresh" />
     </MudStack>;
 }

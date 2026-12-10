@@ -1,5 +1,5 @@
 ﻿@page "/Admin/Roles"
-@using NLDMAP.Server.Components.Layout.Admin
+@using NLDMAP.Server.Components.Pages.Admin.Layouts
 @layout AdministrationLayout
 @attribute [Authorize(Policy = PermissionNames.RolesRead)]
 @inherits AdminPageBase
@@ -53,7 +53,7 @@
 
                     <MudText Typo="Typo.body2">
                         Los usuarios reciben la suma de permisos de sus roles.
-                        Guardar cambios revoca las sesiones de sus integrantes.
+                        Los permisos esenciales aparecen bloqueados. Guardar cambios revoca las sesiones de sus integrantes.
                     </MudText>
 
                     <MudGrid Spacing="2">
@@ -63,7 +63,7 @@
                                 <MudCheckBox T="bool" Label="@($"{permission.Value} ({permission.Key})")"
                                              Color="Color.Primary" Value="@selected.Contains(permission.Key)"
                                              ValueChanged="@(value => Toggle(permission.Key, value))"
-                                             Disabled="@(Busy || Access?.Allows(permission.Key) != true)" />
+                                             Disabled="@(Busy || Access?.Allows(permission.Key) != true || RoleNames.EssentialStaffPermissions(editing.Name).Contains(permission.Key))" />
                             </MudItem>
                         }
                     </MudGrid>

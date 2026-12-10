@@ -22,7 +22,8 @@ public sealed partial class AdministrationStore
                 RoleNames.Administrator => PermissionNames.Catalog.Keys.ToArray(),
                 RoleNames.Reporter => [PermissionNames.ReportsCreate],
                 _ when RoleNames.IsCitizenRole(r.Name) => [],
-                _ => claims.Where(c => c.RoleId == r.Id).Select(c => c.ClaimValue!).Distinct().Order().ToArray()
+                _ => claims.Where(c => c.RoleId == r.Id).Select(c => c.ClaimValue!)
+                    .Concat(RoleNames.EssentialStaffPermissions(r.Name)).Distinct().Order().ToArray()
             })).ToArray();
     });
 
@@ -45,7 +46,8 @@ public sealed partial class AdministrationStore
         if (string.Equals(input.Name, RoleNames.Administrator, StringComparison.OrdinalIgnoreCase))
             throw new AdministrationException("El rol administrador está reservado.");
         var previous = input.Id is null ? [] : (await o.Roles.GetClaimsAsync(role)).Where(c => c.Type == PermissionNames.ClaimType).ToArray();
-        if (!o.Access.IsAdministrator && previous.Any(c => !o.Access.Allows(c.Value)))
+        if (!o.Access.IsAdministrator && previous.Select(c => c.Value)
+            .Concat(RoleNames.EssentialStaffPermissions(role.Name)).Any(permission => !o.Access.Allows(permission)))
             throw new AdministrationException("No puedes modificar un rol con privilegios superiores a los tuyos.");
         role.Name = input.Name;
         Ensure(input.Id is null ? await o.Roles.CreateAsync(role) : await o.Roles.UpdateAsync(role));

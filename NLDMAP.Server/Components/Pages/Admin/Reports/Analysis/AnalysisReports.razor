@@ -1,4 +1,4 @@
-@page "/admin/analisis/reportes"
+@page "/Admin/Analysis/Reports"
 @layout AdministrationLayout
 @attribute [Authorize(Policy = PermissionNames.ReportsAnalyze)]
 @using NLDMAP.Application.Reports
@@ -15,16 +15,18 @@
     {
         <MudCheckBox T="bool" Value="includeExamples" ValueChanged="LoadExamplesAsync" Label="Incluir reportes ficticios locales" />
     }
-    @if (loading)
-    {
-        <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
-    }
-    else if (error)
+    <div class="report-loading-slot">
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
+        }
+    </div>
+    @if (error)
     {
         <MudAlert Severity="Severity.Error">No se pudieron consultar los reportes.</MudAlert>
         <MudButton OnClick="LoadAsync">Reintentar</MudButton>
     }
-    else
+    @if (hasLoaded)
     {
         <section class="filter-panel" aria-labelledby="analysis-filter-title">
             <div class="section-heading">
@@ -54,7 +56,7 @@
             <span><strong>@mappedCount</strong> con ubicación representable</span>
             <span><strong>@(visible.Length - mappedCount)</strong> sin ubicación suficiente</span>
         </div>
-        <MudTabs>
+        <MudTabs KeepPanelsAlive="true" LazyLoadPanels="true">
             <MudTabPanel Text="Listado">
                 <AnalysisReportTable Items="visible" />
             </MudTabPanel>
@@ -126,7 +128,8 @@
     private string? municipality, circumstance;
     private HashSet<string>? selectedGroup;
     private int mappedCount, maxDayCount, undatedCount;
-    private bool heat, includeExamples, loading = true, error;
+    private bool heat, includeExamples, loading = true, hasLoaded, error;
+    private int loadVersion;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -138,21 +141,29 @@
 
     private async Task LoadAsync()
     {
+        var version = ++loadVersion;
         loading = true;
         error = false;
         try
         {
-            records = await Reports.GetAnalysisAsync(Environment.IsDevelopment() && includeExamples);
-            SetFilter(() => { });
+            var loaded = await Reports.GetAnalysisAsync(Environment.IsDevelopment() && includeExamples);
+            if (version == loadVersion)
+            {
+                records = loaded;
+                hasLoaded = true;
+                SetFilter(() => { });
+            }
         }
         catch (Exception exception)
         {
             Logger.LogError(exception, "No se pudieron cargar los reportes para análisis.");
-            error = true;
+            if (version == loadVersion)
+                error = true;
         }
         finally
         {
-            loading = false;
+            if (version == loadVersion)
+                loading = false;
         }
     }
 

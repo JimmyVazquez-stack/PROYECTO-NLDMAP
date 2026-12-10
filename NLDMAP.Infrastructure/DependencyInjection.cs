@@ -37,9 +37,15 @@ namespace NLDMAP.Infrastructure
             services.AddScoped<IAdministrationStore, AdministrationStore>();
             services.AddScoped<IAccountLifecycle, AccountLifecycle>();
             services.AddScoped<ICitizenAccounts, CitizenAccounts>();
+            services.AddScoped<IAccountProfileStore, AccountProfileStore>();
+            services.AddSingleton<IAccountPhotoEncoder, AccountPhotoEncoder>();
+            services.AddScoped<AccountProfileService>();
             services.AddScoped<AccountEmailSender>();
             services.AddMongoCatalogs(configuration);
             services.AddSingleton<IReportStore, MongoReportStore>();
+            services.AddSingleton<MongoPublishedReportStore>();
+            services.AddScoped<PublishedReportBackfill>();
+            services.AddScoped<DemoReportSeeder>();
             services.AddScoped<ReportAccess>();
             services.AddScoped<ReportCatalogs>();
             services.AddScoped<ReportService>();

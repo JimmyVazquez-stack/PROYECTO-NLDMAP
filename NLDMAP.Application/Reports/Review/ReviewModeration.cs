@@ -10,7 +10,7 @@ public sealed class ReviewModeration(ICurrentActor current, IAdministrationStore
         var access = await administration.GetAccessAsync(await current.GetAsync());
         AdministrationRules.RequirePermission(access, PermissionNames.ReportsRead);
         var view = await store.OpenAsync(folio);
-        return view with { CanAct = access.IsAdministrator || access.IsReportManager };
+        return view with { CanAct = access.Allows(PermissionNames.ReportsReview) };
     }
 
     private async Task<(ReviewDecision View, string Reviewer)> RequireDecisionAsync(ReviewDecision original, ReviewAction action)
@@ -18,13 +18,13 @@ public sealed class ReviewModeration(ICurrentActor current, IAdministrationStore
         var actor = await current.GetAsync();
         var access = await administration.GetAccessAsync(actor);
         AdministrationRules.RequirePermission(access, PermissionNames.ReportsRead);
-        if (!access.IsAdministrator && !access.IsReportManager)
-            throw new AdministrationException("Tu cuenta no puede decidir sobre el reporte.");
+        AdministrationRules.RequirePermission(access, PermissionNames.ReportsReview);
 
         var view = await store.OpenAsync(original.Report.Id);
-        if (view.Version != original.Version || view.Published)
+        if (view.Version != original.Version || view.Published != (action == ReviewAction.UpdatePublication))
             throw new AdministrationException("El reporte cambió. Vuelve a abrirlo para continuar.");
-        if (action == ReviewAction.Publish ? !view.Validated || !view.Report.AutorizaPublicacion : !view.Pending)
+        if (action is ReviewAction.Publish or ReviewAction.UpdatePublication
+            ? !view.Validated || !view.Report.AutorizaPublicacion : !view.Pending)
             throw new AdministrationException("El estado o la autorización de difusión impiden esta operación.");
         return (view, actor.UserId);
     }
@@ -50,9 +50,30 @@ public sealed class ReviewModeration(ICurrentActor current, IAdministrationStore
         await store.SaveAsync(view, new(ReviewAction.Validate, reviewer, ApprovedSections: expected.ToArray()));
     }
 
-    public async Task PublishAsync(ReviewDecision original)
+    public async Task PublishAsync(ReviewDecision original, PublicationContent content)
     {
         var (view, reviewer) = await RequireDecisionAsync(original, ReviewAction.Publish);
-        await store.SaveAsync(view, new(ReviewAction.Publish, reviewer));
+        await store.SaveAsync(view, new(ReviewAction.Publish, reviewer, Publication: ValidatePublication(content)));
+    }
+
+    public async Task UpdatePublicationAsync(ReviewDecision original, PublicationContent content, string? reason)
+    {
+        var (view, reviewer) = await RequireDecisionAsync(original, ReviewAction.UpdatePublication);
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 500)
+            throw new AdministrationException("Indica por qué es necesario actualizar la ficha (hasta 500 caracteres).");
+
+        await store.SaveAsync(view, new(ReviewAction.UpdatePublication, reviewer, reason.Trim(),
+            Publication: ValidatePublication(content)));
+    }
+
+    private static PublicationContent ValidatePublication(PublicationContent content)
+    {
+        var name = content.Name.Trim();
+        var description = content.Description?.Trim();
+        if (name.Length > 362)
+            throw new AdministrationException("El nombre público admite hasta 362 caracteres.");
+        if (description?.Length > 2000)
+            throw new AdministrationException("La descripción pública admite hasta 2000 caracteres.");
+        return content with { Name = name, Description = string.IsNullOrEmpty(description) ? null : description };
     }
 }

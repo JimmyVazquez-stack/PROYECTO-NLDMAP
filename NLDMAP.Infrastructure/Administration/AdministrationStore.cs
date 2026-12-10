@@ -61,11 +61,10 @@ public sealed partial class AdministrationStore(IServiceScopeFactory scopeFactor
         var administrator = staffRoles.Contains(RoleNames.Administrator.ToUpperInvariant());
         var permissions = administrator ? PermissionNames.Catalog.Keys.ToArray() :
             (await db.RoleClaims.Where(c => staffRoleIds.Contains(c.RoleId) && c.ClaimType == PermissionNames.ClaimType)
-                .Select(c => c.ClaimValue!).Distinct().ToArrayAsync()).Where(PermissionNames.Catalog.ContainsKey).ToArray();
-        return new(user.Id, user.Email ?? user.UserName ?? user.Id, administrator, permissions)
-        {
-            IsReportManager = staffRoles.Contains(RoleNames.ReportManager.ToUpperInvariant())
-        };
+                .Select(c => c.ClaimValue!).Distinct().ToArrayAsync())
+            .Concat(staffRoles.SelectMany(RoleNames.EssentialStaffPermissions))
+            .Where(PermissionNames.Catalog.ContainsKey).Distinct().ToArray();
+        return new(user.Id, user.Email ?? user.UserName ?? user.Id, administrator, permissions);
     }
 
     public Task<AdminAccess> GetAccessAsync(ActorSession actor) => RunAsync(actor, PermissionNames.Access, false, o => Task.FromResult(o.Access));
@@ -111,22 +110,37 @@ public sealed partial class AdministrationStore(IServiceScopeFactory scopeFactor
                 names.Where(r => r.UserId == u.Id).Select(r => r.Name!).Order().ToArray())).ToArray(), count, page, size);
         });
 
-    public Task<UserDetail> GetUserAsync(ActorSession actor, string id) => RunAsync(actor, PermissionNames.UsersRead, false, async o =>
+    public Task<UserDetail> GetOwnProfileAsync(ActorSession actor) =>
+        RunAsync(actor, PermissionNames.Access, false, o => ReadProfileAsync(o, actor.UserId));
+
+    public Task<UserDetail> GetUserAsync(ActorSession actor, string id) =>
+        RunAsync(actor, PermissionNames.UsersRead, false, o => ReadProfileAsync(o, id));
+
+    private static async Task<UserDetail> ReadProfileAsync(Operation o, string id)
     {
         var u = await o.Users.FindByIdAsync(id) ?? throw new AdministrationException("No se encontró la cuenta.");
         return new UserDetail(u.Id, u.Email ?? "", u.DisplayName, u.PhoneNumber, u.IsActive, u.ConcurrencyStamp!,
             await o.Db.UserRoles.Where(r => r.UserId == id).Select(r => r.RoleId).ToArrayAsync());
-    });
+    }
 
-    public Task UpdateUserAsync(ActorSession actor, UserProfileInput input) => RunAsync(actor, PermissionNames.UsersEdit, true, async o =>
+    public Task UpdateOwnProfileAsync(ActorSession actor, UserProfileInput input) =>
+        RunAsync(actor, PermissionNames.Access, true, o => WriteProfileAsync(o, actor.UserId, input));
+
+    public Task UpdateUserAsync(ActorSession actor, UserProfileInput input) =>
+        RunAsync(actor, PermissionNames.UsersEdit, true, o => WriteProfileAsync(o, input.UserId, input));
+
+    private static async Task<bool> WriteProfileAsync(Operation o, string id, UserProfileInput input)
     {
-        var u = await UserAsync(o, input.UserId, input.ConcurrencyStamp);
+        var u = await UserAsync(o, id, input.ConcurrencyStamp);
         var before = new { u.DisplayName, u.PhoneNumber };
-        u.DisplayName = input.DisplayName; u.PhoneNumber = input.PhoneNumber?.Trim();
+        u.DisplayName = input.DisplayName.Trim();
+        var phone = input.PhoneNumber?.Trim();
+        if (u.PhoneNumber != phone) u.PhoneNumberConfirmed = false;
+        u.PhoneNumber = phone;
         Ensure(await o.Users.UpdateAsync(u));
         Audit(o.Db, o.Access, "User.ProfileUpdated", "User", u.Id, u.Email!, before, new { u.DisplayName, u.PhoneNumber });
         return true;
-    });
+    }
 
     private static async Task ProtectLastAdminAsync(Operation o, ApplicationUser user, bool removesAdministrator)
     {
@@ -160,7 +174,9 @@ public sealed partial class AdministrationStore(IServiceScopeFactory scopeFactor
         {
             var granted = await db.RoleClaims.Where(c => ids.Contains(c.RoleId) && c.ClaimType == PermissionNames.ClaimType)
                 .Select(c => c.ClaimValue!).ToArrayAsync();
-            if (roles.Any(r => r.Name == RoleNames.Administrator) || granted.Any(p => !access.Allows(p)))
+            if (roles.Any(r => r.Name == RoleNames.Administrator) ||
+                granted.Concat(roles.SelectMany(r => RoleNames.EssentialStaffPermissions(r.Name)))
+                    .Any(p => !access.Allows(p)))
                 throw new AdministrationException("No puedes otorgar privilegios superiores a los tuyos.");
         }
         return roles;
@@ -171,8 +187,6 @@ public sealed partial class AdministrationStore(IServiceScopeFactory scopeFactor
         var u = await UserAsync(o, input.UserId, input.ConcurrencyStamp);
         var roles = await ValidateGrantAsync(o.Db, o.Access, input.RoleIds);
         var previous = (await o.Users.GetRolesAsync(u)).ToArray();
-        if (roles.Length > 0 && previous.Any(RoleNames.IsCitizenRole))
-            throw new AdministrationException("Las cuentas públicas no reciben roles internos. Invita una cuenta de personal.");
         var names = roles.Select(r => r.Name!).Concat(previous.Where(RoleNames.IsCitizenRole)).ToArray();
         if (!o.Access.IsAdministrator && previous.Contains(RoleNames.Administrator))
             throw new AdministrationException("Solo un administrador puede modificar esta asignación.");

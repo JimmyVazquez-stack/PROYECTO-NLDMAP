@@ -8,6 +8,12 @@ public sealed class AdministrationService(ICurrentActor currentActor, IAdministr
 {
     public async Task<AdminAccess> GetAccessAsync() => await store.GetAccessAsync(await currentActor.GetAsync());
     public async Task<PageResult<UserRow>> GetUsersAsync(UserQuery q) => await store.GetUsersAsync(await AuthorizedAsync(PermissionNames.UsersRead), q);
+    public async Task<UserDetail> GetOwnProfileAsync() => await store.GetOwnProfileAsync(await currentActor.GetAsync());
+    public async Task UpdateOwnProfileAsync(UserProfileInput input)
+    {
+        Validate(input);
+        await store.UpdateOwnProfileAsync(await currentActor.GetAsync(), input);
+    }
     public async Task<UserDetail> GetUserAsync(string id) => await store.GetUserAsync(await AuthorizedAsync(PermissionNames.UsersRead), id);
     public async Task UpdateUserAsync(UserProfileInput input)
     {

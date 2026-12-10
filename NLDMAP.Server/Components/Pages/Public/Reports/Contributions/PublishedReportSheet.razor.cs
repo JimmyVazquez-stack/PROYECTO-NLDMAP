@@ -12,9 +12,16 @@ public partial class PublishedReportSheet
     private bool loading;
     private string message = "";
     private int version;
+    private string? loadedFolio;
+    private bool started;
 
     protected override async Task OnParametersSetAsync()
     {
+        if (started && string.Equals(loadedFolio, Folio, StringComparison.Ordinal))
+            return;
+
+        started = true;
+        loadedFolio = Folio;
         var request = ++version;
         sheet = null;
         loading = true;
@@ -22,7 +29,7 @@ public partial class PublishedReportSheet
         try
         {
             var result = Folio is { Length: > 0 and <= 100 } folio
-                ? await Sightings.GetSheetAsync(folio) : null;
+                ? await Sightings.GetPublishedSheetAsync(folio) : null;
             if (request == version)
                 sheet = result;
         }

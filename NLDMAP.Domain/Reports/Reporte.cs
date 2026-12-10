@@ -6,4 +6,5 @@ public sealed record Reporte(
     DatosAdicionalesReporte DatosAdicionales, bool AutorizaPublicacion, bool MantenerAnonimato)
 {
     public Reportante? Reportante { get; init; }
+    public IReadOnlyList<byte[]> Fotografias { get; init; } = [];
 }

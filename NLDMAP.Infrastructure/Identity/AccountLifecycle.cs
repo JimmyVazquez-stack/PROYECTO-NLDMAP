@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
@@ -17,6 +17,18 @@ namespace NLDMAP.Infrastructure.Identity;
 public sealed class AccountLifecycle(IServiceScopeFactory scopeFactory, AccountEmailSender sender,
     ILogger<AccountLifecycle> logger) : IAccountLifecycle
 {
+    public async Task ChangeOwnPasswordAsync(ActorSession actor, string currentPassword, string newPassword)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByIdAsync(actor.UserId);
+        if (user is not { IsActive: true } || string.IsNullOrEmpty(actor.SecurityStamp) ||
+            user.SecurityStamp != actor.SecurityStamp || await users.IsLockedOutAsync(user))
+            throw new AdministrationException("Inicia sesión nuevamente.");
+
+        AdministrationStore.Ensure(await users.ChangePasswordAsync(user, currentPassword, newPassword));
+    }
+
     public async Task AcceptInvitationAsync(string token, string password)
     {
         if (string.IsNullOrWhiteSpace(token) || token.Length > 200) throw InvalidLink();
@@ -51,17 +63,14 @@ public sealed class AccountLifecycle(IServiceScopeFactory scopeFactory, AccountE
         await db.SaveChangesAsync(); await tx.CommitAsync();
     }
 
-    public async Task RequestPasswordResetAsync(string email, AccountAudience audience)
+    public async Task RequestPasswordResetAsync(string email)
     {
         if (string.IsNullOrWhiteSpace(email) || email.Length > 256) return;
         await using var scope = scopeFactory.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await users.FindByEmailAsync(email.Trim());
         if (user is null || !user.IsActive) return;
-        var isCitizen = RoleNames.IsCitizenAccount(await users.GetRolesAsync(user));
-        if (isCitizen != (audience == AccountAudience.Citizen)) return;
-
-        var path = isCitizen ? "Account/Public/ResetPassword" : "Account/ResetPassword";
+        const string path = "Account/ResetPassword";
         var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await users.GeneratePasswordResetTokenAsync(user)));
         try
         {
