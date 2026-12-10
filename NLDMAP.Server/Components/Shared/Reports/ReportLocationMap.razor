@@ -1,0 +1,145 @@
+@using NLDMAP.Domain.Reports
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="report-map-container">
+    <div @ref="container" class="report-map" role="region" aria-label="@Label"></div>
+    @if (EnableThreeD)
+    {
+        <div @ref="threeDHost" class="report-map-3d" role="region" aria-label="@Label" hidden></div>
+        <button type="button" class="report-map-view-toggle" disabled="@(changingView || error)"
+                aria-pressed="@threeDActive.ToString().ToLowerInvariant()"
+                aria-label="Vista 3D" title="@(threeDActive ? "Volver al mapa NLDMAP" : "Activar vista 3D de OpenFreeMap")"
+                @onclick="ToggleThreeDAsync">@(changingView ? "…" : threeDActive ? "2D" : "3D")</button>
+        @if (threeDError)
+        {
+            <div class="report-map-view-error" role="status">No se pudo cargar la vista 3D.</div>
+        }
+    }
+    @if (error)
+    {
+        <MudAlert Severity="Severity.Warning" role="status">No se pudo cargar el mapa.</MudAlert>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Mapa del reporte";
+    [Parameter] public IReadOnlyList<Pin> Points { get; set; } = [];
+    [Parameter] public Radius? SearchArea { get; set; }
+    [Parameter] public bool Cluster { get; set; }
+    [Parameter] public bool ControlsOnLeft { get; set; }
+    [Parameter] public bool ScrollWheelZoom { get; set; }
+    [Parameter] public bool NationalView { get; set; }
+    [Parameter] public bool FixedStyle { get; set; }
+    [Parameter] public bool EnableThreeD { get; set; }
+    [Parameter] public MapViewport? Viewport { get; set; }
+    [Parameter] public EventCallback<CoordenadasReporte> OnSelect { get; set; }
+
+    private ElementReference container;
+    private ElementReference threeDHost;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<ReportLocationMap>? callbacks;
+    private IReadOnlyList<Pin>? renderedPoints;
+    private Radius? renderedArea;
+    private MapViewport? renderedViewport;
+    private bool initialized;
+    private bool disposed;
+    private bool error;
+    private bool changingView;
+    private bool threeDActive;
+    private bool threeDError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed || error)
+            return;
+
+        try
+        {
+            if (firstRender)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/report-location-map.js");
+                if (disposed)
+                {
+                    await module.DisposeAsync();
+                    return;
+                }
+                callbacks = OnSelect.HasDelegate ? DotNetObjectReference.Create(this) : null;
+                await module.InvokeVoidAsync("initialize", container, callbacks, Cluster, null, ControlsOnLeft, ScrollWheelZoom, NationalView, FixedStyle);
+                initialized = true;
+            }
+
+            if (!disposed && initialized && (!ReferenceEquals(Points, renderedPoints) || SearchArea != renderedArea))
+            {
+                renderedPoints = Points;
+                renderedArea = SearchArea;
+                await module!.InvokeVoidAsync("setPoints", container, renderedPoints, renderedArea);
+            }
+
+            if (!disposed && initialized && Viewport is { } viewport && !ReferenceEquals(viewport, renderedViewport))
+            {
+                renderedViewport = viewport;
+                await module!.InvokeVoidAsync("setViewport", container, viewport);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException)
+        {
+            if (!disposed)
+            {
+                error = true;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task ToggleThreeDAsync()
+    {
+        if (!initialized || disposed || changingView)
+            return;
+
+        changingView = true;
+        threeDError = false;
+        try
+        {
+            threeDActive = await module!.InvokeAsync<bool>("setThreeD", container, threeDHost, !threeDActive);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException)
+        {
+            threeDError = true;
+        }
+        finally
+        {
+            changingView = false;
+        }
+    }
+
+    [JSInvokable]
+    public Task SelectPoint(double latitude, double longitude) =>
+        !disposed && CoordenadasReporte.EsValida(latitude, longitude)
+            ? OnSelect.InvokeAsync(new CoordenadasReporte(latitude, longitude))
+            : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            if (module is not null)
+                await module.InvokeVoidAsync("destroy", container);
+            if (module is not null)
+                await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            callbacks?.Dispose();
+        }
+    }
+
+    public sealed record MapViewport(double South, double West, double North, double East, int MaxZoom = 14);
+    public sealed record Radius(double Latitude, double Longitude, double Kilometers);
+    public sealed record Pin(double Latitude, double Longitude, string? Label = null, string? ContributionUrl = null, bool IsMine = false,
+        string? Name = null, string? Place = null, NLDMAP.Application.Reports.ReportMapDetails? Details = null, bool IsDemo = false, string? PhotoUrl = null, string? DetailsUrl = null, string? Status = null, string? StatusStyle = null);
+}

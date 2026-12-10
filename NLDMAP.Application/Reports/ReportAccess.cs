@@ -30,11 +30,24 @@ public sealed class ReportAccess(IAdministrationStore administration, ICitizenAc
 
     private async Task<(bool Administrator, CitizenProfile? Citizen)> GetCreationAccessAsync(ActorSession actor)
     {
-        if (await GetStaffAccessAsync(actor) is { } staff)
-            return (staff.IsAdministrator, null);
+        if (await GetStaffAccessAsync(actor) is { IsAdministrator: true })
+            return (true, null);
 
         var profile = await accounts.GetProfileAsync(actor);
         return (false, profile?.CanCreateReports == true ? profile : null);
+    }
+
+    internal async Task<AdminAccess> RequireMapAsync(ActorSession actor)
+    {
+        var staff = await administration.GetAccessAsync(actor);
+        AdministrationRules.RequirePermission(staff, PermissionNames.ReportsMap);
+        return staff;
+    }
+
+    internal async Task RequireAnalysisAsync(ActorSession actor)
+    {
+        var staff = await administration.GetAccessAsync(actor);
+        AdministrationRules.RequirePermission(staff, PermissionNames.ReportsAnalyze);
     }
 
     internal async Task RequireReadAsync(ActorSession actor, bool all)

@@ -1,0 +1,67 @@
+@page "/"
+@page "/Home"
+@attribute [AllowAnonymous]
+@layout ReportLayout
+
+<PageTitle>Inicio | Búsqueda Tlaxcala</PageTitle>
+
+<div class="public-home">
+    <section class="public-hero" aria-labelledby="inicio-titulo">
+        <MudContainer MaxWidth="MaxWidth.Large">
+            <MudText id="inicio-titulo" Typo="Typo.h2" HtmlTag="h1" Class="public-title">
+                Búsqueda Tlaxcala
+            </MudText>
+            <MudText Typo="Typo.body1" HtmlTag="p" Class="public-lead">
+                Crea un reporte, consulta el mapa o revisa tus reportes.
+            </MudText>
+
+            <AuthorizeView>
+                <Authorized>
+                    @ActionLinks("/Reports/Create", "/Reports/MyReports")
+                </Authorized>
+                <NotAuthorized>
+                    @ActionLinks("/Account/Login", "/Account/Login")
+                </NotAuthorized>
+            </AuthorizeView>
+        </MudContainer>
+    </section>
+
+    <section id="quienes-somos" class="public-about" aria-labelledby="proyecto-titulo">
+        <MudContainer MaxWidth="MaxWidth.Large">
+            <MudGrid Spacing="4">
+                <MudItem xs="12" lg="4">
+                    <MudText id="proyecto-titulo" Typo="Typo.h4" HtmlTag="h2">
+                        Quiénes somos
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12" lg="8">
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.body1">
+                            Conoce cómo trabaja la Comisión Estatal de Búsqueda de Personas de Tlaxcala,
+                            cómo contactarla y qué puedes hacer desde NLDMAP.
+                        </MudText>
+                        <MudLink Href="/About">Conocer el proyecto y la Comisión</MudLink>
+                    </MudStack>
+                </MudItem>
+            </MudGrid>
+        </MudContainer>
+    </section>
+</div>
+
+@code {
+    private RenderFragment ActionLinks(string crear, string misReportes) => @<nav class="public-actions" aria-label="Acciones de reportes">
+        <a href="@crear" class="bento-card public-action public-action-primary">
+            <span class="public-action-icon"><MudIcon Icon="@Icons.Material.Outlined.PostAdd" aria-hidden="true" /></span>
+            <span>Crear reporte nuevo</span>
+        </a>
+        <a href="/Map" class="bento-card public-action">
+            <span class="public-action-icon"><MudIcon Icon="@Icons.Material.Outlined.Map" aria-hidden="true" /></span>
+            <span>Ver el mapa</span>
+        </a>
+        <a href="@misReportes" class="bento-card public-action">
+            <span class="public-action-icon"><MudIcon Icon="@Icons.Material.Outlined.FolderOpen" aria-hidden="true" /></span>
+            <span>Ver mis envíos</span>
+        </a>
+    </nav>;
+
+}

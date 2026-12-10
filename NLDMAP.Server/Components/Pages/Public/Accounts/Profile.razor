@@ -1,0 +1,135 @@
+@page "/Account/Profile"
+@using NLDMAP.Server.Components.Pages.Public.Layouts
+@layout ReportLayout
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]
+@using NLDMAP.Application.Accounts
+@inject ICitizenAccounts Accounts
+@inject ICurrentActor CurrentActor
+
+<PageTitle>Mi perfil | Búsqueda Tlaxcala</PageTitle>
+
+<div class="profile-page public-profile">
+    <h1>Mi perfil</h1>
+    @if (error is not null) { <MudAlert Severity="Severity.Error" role="alert">@error</MudAlert> }
+    @if (saved) { <MudAlert Severity="Severity.Success" role="status">Guardamos tus datos de contacto.</MudAlert> }
+
+    @if (profile is null)
+    {
+        <AuthorizeView Policy="@PermissionNames.Access">
+            <Authorized><MudLink Href="/Admin/Profile">Ir a mi perfil administrativo</MudLink></Authorized>
+            <NotAuthorized><MudLink Href="/Account/Login">Volver a iniciar sesión</MudLink></NotAuthorized>
+        </AuthorizeView>
+    }
+    else
+    {
+        <section class="profile-section">
+            <h2>Mi cuenta pública</h2>
+            <dl class="form-summary">
+                <div><dt>Correo</dt><dd>@profile.Email</dd></div>
+                <div><dt>Verificación del correo</dt><dd>@(profile.EmailConfirmed ? "Confirmado" : "Pendiente")</dd></div>
+                <div><dt>Tipo de cuenta</dt><dd>@profile.Role</dd></div>
+            </dl>
+            <div class="profile-actions">
+                <a href="/Reports/MyReports">Ver mis envíos</a>
+                @if (profile.CanCreateReports) { <a href="/Reports/Create">Crear reporte</a> }
+            </div>
+        </section>
+        <section class="profile-section">
+            <h2>Datos de contacto</h2>
+            @if (!profile.CanCreateReports)
+            {
+                <p>Completa tu nombre y teléfono y confirma tu correo para crear reportes.</p>
+            }
+            @if (!profile.EmailConfirmed)
+            {
+                <EditForm Model="Input" method="post" FormName="citizen-email-code" OnSubmit="SendCodeAsync">
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary">Enviar código por correo</MudButton>
+                </EditForm>
+                @if (codeSent) { <MudAlert Severity="Severity.Info" role="status">Copia el código completo del correo en el formulario.</MudAlert> }
+            }
+            <EditForm Model="Input" method="post" FormName="citizen-profile" class="profile-form"
+                      OnValidSubmit="CompleteAsync" OnInvalidSubmit="ClearCode">
+                <DataAnnotationsValidator />
+                <label class="profile-field">Nombre completo
+                    <InputText autocomplete="name" maxlength="120" @bind-Value="Input.FullName" />
+                </label>
+                <ValidationMessage For="() => Input.FullName" />
+                <label class="profile-field">Teléfono
+                    <InputText type="tel" autocomplete="tel" maxlength="30" @bind-Value="Input.PhoneNumber" />
+                </label>
+                <ValidationMessage For="() => Input.PhoneNumber" />
+                @if (!profile.EmailConfirmed)
+                {
+                    <label class="profile-field">Código de confirmación
+                        <InputText type="password" autocomplete="one-time-code" @bind-Value="Input.EmailCode" />
+                    </label>
+                    <ValidationMessage For="() => Input.EmailCode" />
+                }
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">
+                    @(profile.CanCreateReports ? "Guardar cambios" : "Completar perfil")
+                </MudButton>
+            </EditForm>
+        </section>
+        <AccountProfileDetailsEditor PhotoStatus="@PhotoStatus" />
+        <ProfileSecurity Status="@PasswordStatus" />
+    }
+</div>
+
+@code {
+    [SupplyParameterFromForm(FormName = "citizen-profile")]
+    private CitizenProfileInput Input { get; set; } = default!;
+
+    private CitizenProfile? profile;
+    private string? error;
+    private bool codeSent;
+    private bool saved;
+    [SupplyParameterFromQuery(Name = "password")] public string? PasswordStatus { get; set; }
+    [SupplyParameterFromQuery(Name = "profilePhoto")] public string? PhotoStatus { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profile = await Accounts.GetProfileAsync(await CurrentActor.GetAsync());
+        }
+        catch (AdministrationException exception)
+        {
+            error = exception.Message;
+        }
+
+        Input ??= new() { FullName = profile?.DisplayName ?? "", PhoneNumber = profile?.PhoneNumber ?? "" };
+    }
+
+    private async Task SendCodeAsync()
+    {
+        try
+        {
+            await Accounts.SendEmailConfirmationAsync(await CurrentActor.GetAsync());
+            codeSent = true;
+        }
+        catch (AdministrationException exception)
+        {
+            error = exception.Message;
+        }
+    }
+
+    private async Task CompleteAsync()
+    {
+        try
+        {
+            profile = await Accounts.CompleteProfileAsync(await CurrentActor.GetAsync(), Input, updateContact: true);
+            saved = true;
+        }
+        catch (AdministrationException exception)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            ClearCode();
+        }
+    }
+
+    private void ClearCode() => Input.EmailCode = null;
+}

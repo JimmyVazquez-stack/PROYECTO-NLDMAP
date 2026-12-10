@@ -1,0 +1,71 @@
+@page "/Reports/MyReports"
+@layout ReportLayout
+@attribute [Authorize]
+@using NLDMAP.Server.Components.Shared.Reports
+@using NLDMAP.Application.Reports.Contributions
+@inject SightingService Sightings
+@inject ILogger<MyReports> Logger
+
+<PageTitle>Mis envíos | Búsqueda Tlaxcala</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Mis envíos</MudText>
+    <MudTabs KeepPanelsAlive="true" LazyLoadPanels="true">
+        <MudTabPanel Text="Mis reportes">
+            <ReportList Title="Mis reportes" LinkedFolio="@Folio" />
+        </MudTabPanel>
+        <MudTabPanel Text="Mis aportaciones">
+            <div class="report-loading-slot">
+                @if (loading)
+                {
+                    <MudProgressLinear Indeterminate="true" aria-label="Cargando aportaciones" />
+                }
+            </div>
+            @if (failed)
+            {
+                <MudAlert Severity="Severity.Error">No se pudieron cargar tus aportaciones.</MudAlert>
+                <MudButton OnClick="() => LoadAsync(submissions.Page)">Reintentar</MudButton>
+            }
+            @if (hasSubmissions)
+            {
+                <MudTable Items="submissions.Items">
+                    <HeaderContent><MudTh>Folio</MudTh><MudTh>Reporte</MudTh><MudTh>Fecha de envío</MudTh><MudTh>Estado</MudTh></HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Folio">@context.Folio</MudTd>
+                        <MudTd DataLabel="Reporte">@context.ReportFolio</MudTd>
+                        <MudTd DataLabel="Fecha de envío">@context.SubmittedUtc.ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd DataLabel="Estado">@context.Status</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent><MudText Class="pa-4">Todavía no has enviado aportaciones.</MudText></NoRecordsContent>
+                </MudTable>
+                <MudPagination Count="submissions.TotalPages" Selected="submissions.Page" SelectedChanged="LoadAsync" />
+            }
+        </MudTabPanel>
+    </MudTabs>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery(Name = "folio")] public string? Folio { get; set; }
+
+    private PageResult<SightingSubmission> submissions = new([], 0, 1, 20);
+    private bool loading, failed, hasSubmissions;
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        loading = true;
+        failed = false;
+        try
+        {
+            submissions = await Sightings.GetMineAsync(page);
+            hasSubmissions = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "No se pudieron cargar las aportaciones de la cuenta");
+            failed = true;
+        }
+        finally { loading = false; }
+    }
+}

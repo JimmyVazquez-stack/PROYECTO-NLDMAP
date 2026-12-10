@@ -8,7 +8,7 @@ public interface ICitizenAccounts
     Task RegisterAsync(CitizenRegistration input);
     Task<CitizenProfile?> GetProfileAsync(ActorSession actor);
     Task SendEmailConfirmationAsync(ActorSession actor);
-    Task<CitizenProfile> CompleteProfileAsync(ActorSession actor, CitizenProfileInput input);
+    Task<CitizenProfile> CompleteProfileAsync(ActorSession actor, CitizenProfileInput input, bool updateContact = false);
 }
 
 public sealed class CitizenRegistration

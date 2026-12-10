@@ -10,6 +10,8 @@ using NLDMAP.Infrastructure.Administration;
 using NLDMAP.Infrastructure.Catalogs;
 using NLDMAP.Infrastructure.Reports;
 using NLDMAP.Application.Reports;
+using NLDMAP.Application.Reports.Contributions;
+using NLDMAP.Infrastructure.Reports.Graph;
 
 namespace NLDMAP.Infrastructure
 {
@@ -35,12 +37,23 @@ namespace NLDMAP.Infrastructure
             services.AddScoped<IAdministrationStore, AdministrationStore>();
             services.AddScoped<IAccountLifecycle, AccountLifecycle>();
             services.AddScoped<ICitizenAccounts, CitizenAccounts>();
+            services.AddScoped<IAccountProfileStore, AccountProfileStore>();
+            services.AddSingleton<IAccountPhotoEncoder, AccountPhotoEncoder>();
+            services.AddScoped<AccountProfileService>();
             services.AddScoped<AccountEmailSender>();
             services.AddMongoCatalogs(configuration);
             services.AddSingleton<IReportStore, MongoReportStore>();
+            services.AddSingleton<MongoPublishedReportStore>();
+            services.AddScoped<PublishedReportBackfill>();
+            services.AddScoped<DemoReportSeeder>();
             services.AddScoped<ReportAccess>();
             services.AddScoped<ReportCatalogs>();
             services.AddScoped<ReportService>();
+            services.AddSingleton<ISightingStore, MongoSightingStore>();
+            services.AddScoped<SightingService>();
+            services.AddSingleton<IReportReviewStore, MongoReportReviewStore>();
+            services.AddScoped<ReviewModeration>();
+            services.AddReportGraph(configuration);
 
             return services;
         }

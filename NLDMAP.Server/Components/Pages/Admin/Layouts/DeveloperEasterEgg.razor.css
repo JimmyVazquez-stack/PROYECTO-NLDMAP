@@ -1,0 +1,47 @@
+.developer-egg-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(42rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: .75rem;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 1rem;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 32%);
+}
+.developer-egg-dialog::backdrop { background: rgb(12 28 30 / 68%); }
+.developer-egg-dialog img {
+    display: block;
+    width: 100%;
+    max-height: 62dvh;
+    object-fit: contain;
+    border-radius: .6rem;
+}
+.developer-egg-player { margin-top: .7rem; }
+.developer-egg-player p { margin: 0 0 .35rem; font-size: .875rem; font-weight: 600; }
+.developer-egg-player a { color: var(--mud-palette-primary); text-decoration: underline; }
+.developer-egg-player p span { color: var(--mud-palette-text-secondary); font-weight: 400; }
+.developer-egg-player audio {
+    display: block;
+    width: 100%;
+}
+.developer-egg-dialog form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .7rem;
+}
+.developer-egg-dialog form a { color: var(--mud-palette-primary); text-decoration: underline; }
+.developer-egg-dialog button {
+    border: 1px solid currentColor;
+    border-radius: .5rem;
+    padding: .4rem .85rem;
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+    cursor: pointer;
+}

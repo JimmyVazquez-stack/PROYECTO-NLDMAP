@@ -1,8 +1,10 @@
+using NLDMAP.Application.Security;
 using System.Globalization;
 using NLDMAP.Application.Administration;
 using NLDMAP.Application.Catalogs;
 using NLDMAP.Domain.Catalogs;
 using NLDMAP.Domain.Reports;
+using NLDMAP.Application.Reports.Contributions;
 
 namespace NLDMAP.Application.Reports;
 
@@ -40,6 +42,11 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
         ValidateLocation(input);
         ValidateVehicle(input);
 
+        var photos = input.Photos.ToArray();
+        if (photos.Length > ReportInput.MaxPhotos || photos.Any(photo =>
+            photo.Length > ReportInput.MaxPhotoBytes || !SightingService.IsExpectedImage(photo, "image/jpeg")))
+            throw new AdministrationException("Revisa las fotos. Puedes guardar hasta tres imágenes de 2 MB cada una.");
+
         var options = await catalogs.GetAsync();
         var tone = Resolve(options.Tonos, input.TezId, "tez");
         var color = Resolve(options.Colores, input.ColorVehiculoId, "color del vehículo");
@@ -73,27 +80,76 @@ public sealed class ReportService(ICurrentActor currentActor, ReportAccess acces
                 ColorHexVehiculo = color?.ColorHex
             }, input.AutorizaPublicacion, input.MantenerAnonimato)
         {
-            Reportante = reporter
+            Reportante = reporter,
+            Fotografias = photos
         };
         await store.CreateAsync(report);
         return report.Id;
     }
 
-    public Task<IReadOnlyList<ReportMapPoint>> GetPublicMapAsync() =>
-        store.GetMapAsync(publicOnly: true, authorId: null);
+    public Task<byte[]?> GetPublicPhotoAsync(string id, int index, CancellationToken cancellation) =>
+        id.Length is > 0 and <= 100 && index is >= 0 and < ReportInput.MaxPhotos
+            ? store.GetPublicPhotoAsync(id, index, cancellation)
+            : Task.FromResult<byte[]?>(null);
 
-    public async Task<IReadOnlyList<ReportMapPoint>> GetPrivateMapAsync(bool all)
+    public async Task<IReadOnlyList<AnalysisReport>> GetAnalysisAsync(bool includeLocalExamples)
     {
-        var actor = await currentActor.GetAsync();
-        await access.RequireReadAsync(actor, all);
-        return await store.GetMapAsync(publicOnly: false, all ? null : actor.UserId);
+        await access.RequireAnalysisAsync(await currentActor.GetAsync());
+        return await store.GetAnalysisAsync(includeLocalExamples);
     }
 
-    public async Task<PageResult<ReportRow>> GetPageAsync(bool all, int page)
+    public async Task<PublicReportMap> GetPublicMapAsync(bool includeContributionLinks = false)
+    {
+        string? contributorId = null;
+        if (includeContributionLinks)
+        {
+            var actor = await currentActor.GetAsync();
+            if (await access.CanCreateAsync(actor))
+                contributorId = actor.UserId;
+        }
+
+        var count = store.CountPublicReportsAsync();
+        var points = store.GetMapAsync(publicOnly: true, authorId: null, contributorId: contributorId);
+        await Task.WhenAll(count, points);
+        return new(await count, await points);
+    }
+
+    public async Task<IReadOnlyList<ReportMapPoint>> GetOwnMapAsync()
+    {
+        var actor = await currentActor.GetAsync();
+        await access.RequireReadAsync(actor, all: false);
+        return await store.GetMapAsync(publicOnly: false, actor.UserId);
+    }
+
+    public async Task<IReadOnlyList<ReportMapPoint>> GetAdministrationMapAsync()
+    {
+        var staff = await access.RequireMapAsync(await currentActor.GetAsync());
+        return await store.GetMapAsync(publicOnly: false, authorId: null,
+            includePerson: staff.Allows(PermissionNames.ReportsRead));
+    }
+
+    public async Task<PageResult<ReportRow>> GetReviewPageAsync(MapReviewStatus stage, string search, int page)
+    {
+        await access.RequireReadAsync(await currentActor.GetAsync(), all: true);
+        return await store.GetPageAsync(null, page, stage, search);
+    }
+
+    public async Task<PageResult<ReportRow>> GetPageAsync(bool all, int page, string? search = null)
     {
         var actor = await currentActor.GetAsync();
         await access.RequireReadAsync(actor, all);
-        return await store.GetPageAsync(all ? null : actor.UserId, page);
+        return await store.GetPageAsync(all ? null : actor.UserId, page, search: search);
+    }
+
+    public async Task<OwnReportStatus?> GetOwnStatusAsync(string folio)
+    {
+        var actor = await currentActor.GetAsync();
+        await access.RequireReadAsync(actor, all: false);
+        var id = folio.Trim();
+        if (id.Length is 0 or > 100)
+            return null;
+
+        return await store.GetOwnStatusAsync(id, actor.UserId);
     }
 
     public async Task<Reporte?> GetAsync(bool all, string id)

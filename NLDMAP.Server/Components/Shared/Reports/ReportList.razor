@@ -1,0 +1,143 @@
+@using NLDMAP.Application.Reports
+@using NLDMAP.Domain.Reports
+@inherits OperationPageBase
+@inject ReportService Reports
+
+<MudStack Spacing="3">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
+        <MudText Typo="@(All ? Typo.h4 : Typo.h6)" HtmlTag="@(All ? "h1" : "h2")">@Title</MudText>
+        @if (!All)
+        {
+            <AuthorizeView Policy="@PermissionNames.ReportsCreate">
+                <MudButton Href="/Reports/Create" Color="Color.Primary" Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Outlined.PostAdd">Crear reporte nuevo</MudButton>
+            </AuthorizeView>
+        }
+    </MudStack>
+    @if (Error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert">@Error</MudAlert>
+    }
+    <div class="report-loading-slot">
+        @if (Busy)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="Cargando reportes" />
+        }
+    </div>
+    @if (selected is { } report)
+    {
+        <MudButton OnClick="CloseDetails" StartIcon="@Icons.Material.Outlined.ArrowBack">@(SearchOnly ? "Volver al buscador" : "Volver al listado")</MudButton>
+        <ReportDetails Report="report" ShowAccountId="All" />
+    }
+    else
+    {
+        <section class="records-panel" aria-label="@Title" aria-busy="@(Busy ? "true" : "false")">
+            <form class="records-tools" @onsubmit="FindAsync" @onsubmit:preventDefault>
+                <div class="records-query">
+                    <label for="report-search">Buscar por nombre, apodo o folio</label>
+                    <input id="report-search" type="search" maxlength="120" @bind="query" @bind:event="oninput" />
+                </div>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@(Busy || SearchOnly && string.IsNullOrWhiteSpace(query))" StartIcon="@Icons.Material.Outlined.Search">Buscar</MudButton>
+                @if (!string.IsNullOrEmpty(appliedQuery))
+                {
+                    <MudButton OnClick="ResetAsync" Disabled="Busy">Limpiar búsqueda</MudButton>
+                }
+            </form>
+            @if (result is { } rows)
+            {
+                <MudTable Elevation="0" T="ReportRow" Items="rows.Items" Breakpoint="Breakpoint.Sm" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Persona reportada</MudTh>
+                        @if (All)
+                        {
+                            <MudTh>Quién reportó</MudTh>
+                            <MudTh>Fecha de registro</MudTh>
+                        }
+                        <MudTh>Ubicación</MudTh>
+                        <MudTh>Estado de revisión</MudTh>
+                        <MudTh>Acciones</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Persona reportada">
+                            <div class="record-identity"><strong>@context.Persona</strong><span>Folio @context.Id</span></div>
+                        </MudTd>
+                        @if (All)
+                        {
+                            <MudTd DataLabel="Quién reportó">@ReportDetails.Join(" ", context.NombreReportante)</MudTd>
+                            <MudTd DataLabel="Fecha de registro">@ReportDetails.RegistrationDate(context.RegistradoUtc)</MudTd>
+                        }
+                        <MudTd DataLabel="Ubicación">@ReportDetails.Join(", ", context.Municipio, context.Estado)</MudTd>
+                        <MudTd DataLabel="Estado de revisión"><ReviewStatus Status="@context.EstadoRevision" /></MudTd>
+                        <MudTd DataLabel="Acciones">
+                            <MudButton OnClick="() => OpenAsync(context.Id)" Disabled="Busy" Variant="Variant.Outlined" Size="Size.Small">@(All ? "Ver detalle" : "Ver reporte")</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Class="pa-4">@(Busy ? "Cargando reportes…" : string.IsNullOrEmpty(appliedQuery) ? "Todavía no hay reportes para mostrar." : "No hay reportes que coincidan con tu búsqueda.")</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+                <Pager Total="rows.Total" Page="rows.Page" Pages="rows.TotalPages" Busy="Busy" Changed="ChangePageAsync" />
+            }
+        </section>
+    }
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool All { get; set; }
+    [Parameter] public bool SearchOnly { get; set; }
+    [Parameter] public string? LinkedFolio { get; set; }
+    private string? openedFolio;
+
+    private PageResult<ReportRow>? result;
+    private Reporte? selected;
+    private string query = "", appliedQuery = "";
+
+    private Task FindAsync() => LoadPageAsync(1, query.Trim());
+
+    private Task ResetAsync()
+    {
+        query = "";
+        return FindAsync();
+    }
+
+
+    protected override Task OnInitializedAsync() => SearchOnly || LinkedFolio is { Length: > 0 and <= 100 }
+        ? Task.CompletedTask : ChangePageAsync(1);
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (string.Equals(LinkedFolio, openedFolio, StringComparison.Ordinal))
+            return Task.CompletedTask;
+
+        openedFolio = LinkedFolio;
+        if (LinkedFolio is { Length: > 0 and <= 100 } folio)
+            return OpenAsync(folio);
+
+        selected = null;
+        return EnsureListAsync();
+    }
+
+    private Task ChangePageAsync(int page) => LoadPageAsync(page, appliedQuery);
+
+    private Task LoadPageAsync(int page, string search) => RunAsync(async () =>
+    {
+        result = SearchOnly && search.Length == 0 ? null : await Reports.GetPageAsync(All, page, search);
+        appliedQuery = search;
+    });
+
+    private Task OpenAsync(string id) => RunAsync(async () =>
+    {
+        selected = await Reports.GetAsync(All, id)
+            ?? throw new AdministrationException("El reporte ya no está disponible en este listado.");
+    });
+
+    private Task EnsureListAsync() => !SearchOnly && result is null ? ChangePageAsync(1) : Task.CompletedTask;
+
+    private Task CloseDetails()
+    {
+        selected = null;
+        return EnsureListAsync();
+    }
+}

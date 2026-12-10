@@ -1,0 +1,14 @@
+@if (Photos.Count > 0)
+{
+    <div class="report-photo-grid">
+        @for (var index = 0; index < Photos.Count; index++)
+        {
+            <img src="@("data:image/jpeg;base64," + Convert.ToBase64String(Photos[index]))"
+                 alt="@($"Foto {index + 1} de la persona reportada")" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<byte[]> Photos { get; set; } = [];
+}

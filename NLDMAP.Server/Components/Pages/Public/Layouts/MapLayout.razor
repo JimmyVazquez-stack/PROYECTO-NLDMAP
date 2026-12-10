@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+
+<PortalTheme />
+<MudPopoverProvider />
+
+<div class="map-layout">
+    <header class="map-layout-header">
+        <PortalBrand />
+        <nav aria-label="Navegación principal">
+            <MudIconButton Href="/" Icon="@Icons.Material.Outlined.Home" aria-label="Inicio" title="Inicio" />
+            <AuthorizeView Policy="@PermissionNames.Access">
+                <Authorized>
+                    <MudIconButton Href="/Admin" Icon="@Icons.Material.Outlined.AdminPanelSettings"
+                                   aria-label="Administración" title="Administración" />
+                    <MudIconButton Href="/Admin/Profile" Icon="@Icons.Material.Outlined.AccountCircle"
+                                   aria-label="Mi perfil" title="Mi perfil" />
+                </Authorized>
+                <NotAuthorized Context="session">
+                    @if (session.User.Identity?.IsAuthenticated == true)
+                    {
+                        <MudIconButton Href="/Account/Profile" Icon="@Icons.Material.Outlined.AccountCircle"
+                                       aria-label="Mi perfil" title="Mi perfil" />
+                    }
+                    else
+                    {
+                        <MudIconButton Href="/Account/Login" Icon="@Icons.Material.Outlined.AccountCircle"
+                                       aria-label="Iniciar sesión" title="Iniciar sesión" />
+                    }
+                </NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    </header>
+    <main class="map-layout-view">@Body</main>
+    <footer class="map-layout-footer"><span>Búsqueda Tlaxcala · México</span></footer>
+</div>

@@ -1,7 +1,8 @@
 # Desplegar NLDMAP Server en una VM Linux de Azure
 
 Esta versión usa Blazor Interactive Server y API en `NLDMAP.Server`, Caddy,
-PostgreSQL 17 y MongoDB 8. Neo4j queda para una etapa posterior.
+PostgreSQL 17 y MongoDB 8. El grafo de desarrollo local usa el archivo independiente
+`compose.neo4j.yml`.
 
 ## Antes de comenzar
 
@@ -93,8 +94,14 @@ SeedIdentity y recrear el servidor:
 ```bash
 docker compose --env-file .env -f compose.production.yml pull server init
 docker compose --env-file .env -f compose.production.yml run --rm init
+docker compose --env-file .env -f compose.production.yml run --rm server --sync-fichas-publicadas
 docker compose --env-file .env -f compose.production.yml up -d --wait server caddy
 ```
+
+El comando `--sync-fichas-publicadas` incorpora los reportes existentes que ya
+están aprobados, publicados y autorizados para difusión. También recupera una
+publicación interrumpida. Se puede repetir sin duplicar fichas ni reemplazar
+una revisión pública más reciente.
 
 Un rollback de imagen requiere que el esquema siga siendo compatible. Conservar
 el respaldo anterior y no deshacer migraciones a ciegas. Nunca usar `down -v` en
@@ -103,3 +110,26 @@ producción: elimina los datos. Los volúmenes persistentes no son respaldos.
 Las cuentas de aplicación no son root/superusuario. En esta etapa PostgreSQL usa
 la misma cuenta propietaria para migraciones y ejecución; MongoDB usa readWrite
 solo en `nldmap`. La separación fina de permisos queda para la siguiente fase.
+
+## Consultar el grafo local
+
+Desde la raíz del repositorio, el servicio de `compose.neo4j.yml` guarda el grafo
+en el volumen `nldmap-graph_neo4j_data`. Para abrir la instancia ya creada,
+inicia Docker y visita [Neo4j Browser](http://localhost:7474/browser/).
+Selecciona la base `nldmap` con el usuario `neo4j`. La contraseña está en el
+secreto de desarrollo `Neo4j:Password` del proyecto `NLDMAP.Server`.
+
+Para actualizar el grafo después de registrar o modificar reportes en MongoDB, ejecuta:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project NLDMAP.Server --no-launch-profile -- --sync-reportes-neo4j
+```
+
+Para consultar los reportes y sus relaciones en Neo4j Browser:
+
+```cypher
+MATCH (r:Reporte)
+OPTIONAL MATCH (r)-[rel]->(destino)
+RETURN r, rel, destino
+LIMIT 100;
+```

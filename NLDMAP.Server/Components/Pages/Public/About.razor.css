@@ -1,0 +1,17 @@
+.about { max-width: 72rem; margin: auto; padding: clamp(1.25rem, 4vw, 3rem); }
+.about-heading { max-width: 52rem; padding: clamp(1rem, 4vw, 3rem) 0; }
+.about h1 { font-size: clamp(2.4rem, 6vw, 4.3rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 720; }
+.about-heading p { font-size: clamp(1.08rem, 2vw, 1.3rem); }
+.about p, .about address { margin-top: .9rem; line-height: 1.65; }
+.about h2 { font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 650; line-height: 1.25; }
+.about-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.about-section, .about-contact { padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 1rem; border: 1px solid var(--mud-palette-divider); }
+.about-section { background: var(--mud-palette-surface); }
+.about-contact { background: var(--mud-palette-background-gray); grid-row: span 2; }
+.about-contact h2 { margin: .75rem 0 1.25rem; }
+.about address { font-style: normal; padding-block: 1rem; border-block: 1px solid var(--mud-palette-divider); }
+.about a { color: var(--mud-palette-primary); text-decoration: underline; text-underline-offset: .2em; }
+.about .phone { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 680; }
+.about-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.15rem; }
+.about-contact > a:last-child { display: inline-block; margin-top: 1rem; }
+@media (max-width: 720px) { .about-grid { grid-template-columns: 1fr; } .about-contact { grid-row: auto; } }

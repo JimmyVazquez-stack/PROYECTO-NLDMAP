@@ -1,0 +1,53 @@
+/* Estilos profesionales para el Admin Layout
+ * Degradado sutil y transparencia controlada. */
+
+.admin-layout-container {
+    display: flex;
+    min-height: 100vh;
+    background: linear-gradient(to bottom right, #e8f5e9 0%, #c8e6c9 100%); /* Degradado verde muy suave */
+    transition: background-color 0.3s ease;
+}
+
+.sidebar {
+    width: 250px;
+    background-color: rgba(30, 41, 59, 0.8); /* Fondo oscuro semi-transparente */
+    color: white;
+    padding: 20px;
+    box-shadow: 3px 0 10px rgba(0, 0, 0, 0.2);
+}
+
+.sidebar-link {
+    display: block;
+    padding: 10px 0;
+    color: #bbdefb; /* Azul claro sutil para consistencia */
+    text-decoration: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
+    border-radius: 4px;
+}
+
+.sidebar-link:hover {
+    color: white;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.content-area {
+    flex-grow: 1;
+    padding: 30px;
+    background-color: rgba(255, 255, 255, 0.9); /* Contenido principal ligeramente transparente */
+}
+
+/* Estilos Bento Grid (Aplicados en Administration.razor) */
+.admin-module-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: none !important; /* Eliminar borde por el estilo bento */
+}
+
+.admin-module-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Ajuste para el enlace dentro de la tarjeta */
+.admin-module-link {
+    text-decoration: none;
+}

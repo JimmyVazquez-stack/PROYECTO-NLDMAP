@@ -1,0 +1,74 @@
+@page "/Admin/Profile"
+@layout AdministrationLayout
+@attribute [Authorize(Policy = PermissionNames.Access)]
+@inherits AdminPageBase
+
+<PageTitle>Mi perfil | Administración NLDMAP</PageTitle>
+<div class="profile-page">
+    <h1>Mi perfil</h1>
+    @if (Error is not null) { <MudAlert Severity="Severity.Error" role="alert">@Error</MudAlert> }
+    @if (Notice is not null) { <MudAlert Severity="Severity.Success" role="status">@Notice</MudAlert> }
+    @if (Busy) { <MudProgressLinear Indeterminate="true" aria-label="Cargando perfil" /> }
+    @if (profile is not null)
+    {
+        <section class="profile-section">
+            <h2>Datos de contacto</h2>
+            <p>@profile.Email</p>
+            <EditForm Model="input" OnValidSubmit="SaveAsync" class="profile-form">
+                <DataAnnotationsValidator />
+                <label class="profile-field">Nombre completo
+                    <InputText @bind-Value="input.DisplayName" maxlength="120" autocomplete="name" />
+                </label>
+                <ValidationMessage For="() => input.DisplayName" />
+                <label class="profile-field">Teléfono
+                    <InputText @bind-Value="input.PhoneNumber" type="tel" maxlength="30" autocomplete="tel" />
+                </label>
+                <ValidationMessage For="() => input.PhoneNumber" />
+                <MudButton Disabled="Busy" ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Guardar cambios</MudButton>
+            </EditForm>
+        </section>
+        <AccountProfileDetailsEditor IsAdmin="true" PhotoStatus="@PhotoStatus" />
+        <section class="profile-section">
+            <h2>Acceso administrativo</h2>
+            <AuthorizeView Context="session">
+                <p>@string.Join(", ", session.User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))</p>
+            </AuthorizeView>
+            @if (Access is not null)
+            {
+                <details class="form-disclosure">
+                    <summary>Consultar mis permisos</summary>
+                    <ul class="profile-permissions">
+                        <li>Acceder a la administración</li>
+                        @foreach (var item in PermissionNames.Catalog.Where(item => Access.Allows(item.Key)))
+                        {
+                            <li>@item.Value</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+        <AuthorizeView Roles="@($"{RoleNames.Guest},{RoleNames.Reporter}")">
+            <MudButton Href="/Account/Profile" data-enhance-nav="false" Variant="Variant.Outlined">Abrir perfil ciudadano</MudButton>
+        </AuthorizeView>
+        <ProfileSecurity IsAdmin="true" Status="@PasswordStatus" />
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "password")] public string? PasswordStatus { get; set; }
+    [SupplyParameterFromQuery(Name = "profilePhoto")] public string? PhotoStatus { get; set; }
+    private UserDetail? profile;
+    private UserProfileInput input = new();
+
+    protected override async Task LoadAsync()
+    {
+        profile = await Admin.GetOwnProfileAsync();
+        input = new() { DisplayName = profile.DisplayName, PhoneNumber = profile.PhoneNumber, ConcurrencyStamp = profile.ConcurrencyStamp };
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Admin.UpdateOwnProfileAsync(input);
+        await LoadAsync();
+    }, "Guardamos tus datos de contacto.");
+}

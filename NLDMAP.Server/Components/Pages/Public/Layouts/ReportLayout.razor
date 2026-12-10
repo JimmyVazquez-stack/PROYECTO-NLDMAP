@@ -1,0 +1,38 @@
+@inherits LayoutComponentBase
+
+<PortalTheme />
+<MudPopoverProvider />
+<div class="public-shell">
+    <header class="portal-header">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="portal-header-inner">
+            <PortalBrand />
+            <nav class="portal-nav" aria-label="Navegación pública">
+                <NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink>
+                <NavLink href="/Map">Mapa</NavLink>
+                <NavLink href="/About">Quiénes somos</NavLink>
+                <AuthorizeView>
+                    <Authorized>
+                        <NavLink href="/Reports/MyReports">Mis envíos</NavLink>
+                        <AuthorizeView Policy="@PermissionNames.ReportsCreate" Context="reporter">
+                            <NavLink href="/Reports/Sightings/New">Avistamientos</NavLink>
+                        </AuthorizeView>
+                        <AuthorizeView Policy="@PermissionNames.Access" Context="staff">
+                            <Authorized><a href="/Admin/Profile">Mi perfil</a><a href="/Admin">Administración</a></Authorized>
+                            <NotAuthorized><a href="/Account/Profile">Mi perfil</a></NotAuthorized>
+                        </AuthorizeView>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/Account/Login">Iniciar sesión</a>
+                        <MudButton Href="/Account/Public/Register" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Crear cuenta</MudButton>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </nav>
+        </MudContainer>
+    </header>
+    <main class="portal-content">@Body</main>
+    <footer class="portal-footer">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="portal-footer-inner">
+            <strong>Búsqueda Tlaxcala</strong><span>Tlaxcala, México</span>
+        </MudContainer>
+    </footer>
+</div>

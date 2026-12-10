@@ -1,0 +1,13 @@
+@page "/Reports/Create"
+@layout ReportLayout
+@attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
+@using NLDMAP.Server.Components.Shared.Reports.Creation
+
+<PageTitle>Crear reporte nuevo | Búsqueda Tlaxcala</PageTitle>
+
+<ReportCreationForm>
+    <SuccessActions>
+        <MudButton Href="/Reports/MyReports" Color="Color.Primary" Variant="Variant.Filled">Ver mis reportes</MudButton>
+        <MudButton Href="/">Volver al inicio</MudButton>
+    </SuccessActions>
+</ReportCreationForm>

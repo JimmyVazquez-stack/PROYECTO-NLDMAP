@@ -1,0 +1,26 @@
+@page "/Error"
+@layout ReportLayout
+@using System.Diagnostics
+
+<PageTitle>Error | Búsqueda Tlaxcala</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">No se pudo cargar la página</MudText>
+        @if (ShowRequestId)
+        {
+            <MudText>Referencia para soporte · <code>@RequestId</code></MudText>
+        }
+        <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="align-self-start">Volver al inicio</MudButton>
+    </MudStack>
+</MudContainer>
+
+@code{
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

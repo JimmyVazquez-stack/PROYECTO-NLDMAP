@@ -1,0 +1,17 @@
+.dashboard { display: grid; gap: 1.5rem; }
+.dashboard header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem; padding-top: .6rem; }
+.dashboard h1 { font-size: clamp(1.9rem,4vw,3.1rem); line-height: 1.1; font-weight: 680; letter-spacing: -.045em; }
+.bento-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.75rem,1.6vw,1.25rem); }
+.tile { min-width: 0; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; border: 1px solid var(--mud-palette-divider); border-radius: 1.2rem; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); padding: clamp(1.1rem,2.3vw,2rem); }
+.tile-icon { display: grid; place-items: center; background: var(--mud-palette-primary-hover); color: var(--mud-palette-primary); border-radius: .75rem; width: 2.7rem; height: 2.7rem; margin-bottom: .6rem; }
+.tile h2 { line-height: 1.2; font-size: 1.2rem; font-weight: 650; }
+.tile p { color: var(--mud-palette-text-secondary); line-height: 1.55; max-width: 40ch; }
+.tile-arrow { position: absolute; inset: 1rem 1rem auto auto; color: var(--mud-palette-text-secondary); }
+.module-tile:is(:hover,:focus-visible) { border-color: var(--mud-palette-primary); text-decoration: none; }
+.report-tile { grid-column: span 2; background: linear-gradient(120deg,var(--mud-palette-surface),color-mix(in srgb,var(--mud-palette-surface) 85%,var(--mud-palette-primary))); }
+.report-tile h2 { font-size: 1.75rem; }
+.report-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .75rem; margin-top: auto; }
+.report-actions a { border: 1px solid var(--mud-palette-primary); color: var(--mud-palette-primary); border-radius: .6rem; padding: .5rem .85rem; font-weight: 600; }
+.report-actions a:first-child { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+@media (max-width: 1040px) { .bento-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .bento-grid { grid-template-columns: 1fr; } .report-tile { grid-column: auto; } }

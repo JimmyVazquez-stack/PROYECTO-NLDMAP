@@ -1,0 +1,119 @@
+@page "/Admin"
+@using NLDMAP.Server.Components.Pages.Admin.Layouts
+@layout AdministrationLayout
+@attribute [Authorize(Policy = PermissionNames.Access)]
+@inherits AdminPageBase
+
+<PageTitle>Administración | NLDMAP</PageTitle>
+
+<section class="dashboard" aria-labelledby="dashboard-title">
+    <header>
+        <h1 id="dashboard-title">Panel de administración</h1>
+    </header>
+    @if (Error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert">@Error</MudAlert>
+    }
+    @if (Busy)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="Cargando administración" />
+    }
+    @if (Access is { } access)
+    {
+        <nav class="bento-grid" aria-label="Herramientas administrativas">
+            @if (access.Allows(PermissionNames.ReportsRead))
+            {
+                <section class="bento-card tile report-tile">
+                    <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.Description" /></span>
+                    <h2>Reportes</h2>
+                    <p>Busca un reporte o abre la bandeja de revisión.</p>
+                    <div class="report-actions">
+                        <a href="/Admin/Reports">Buscar reportes</a>
+                        <a href="/Admin/Reports/Review">Revisar reportes</a>
+                    </div>
+                </section>
+            }
+            @if (access.Allows(PermissionNames.ReportsMap) || access.Allows(PermissionNames.ReportsAnalyze))
+            {
+                <section class="bento-card tile report-tile">
+                    <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.Analytics" /></span>
+                    <h2>Análisis</h2>
+                    <div class="report-actions">
+                        @if (access.Allows(PermissionNames.ReportsMap))
+                        {
+                            <a href="/Admin/Analysis/Map">Mapa de reportes</a>
+                        }
+                        @if (access.Allows(PermissionNames.ReportsAnalyze))
+                        {
+                            <a href="/Admin/Analysis/Reports">Análisis de reportes</a>
+                        }
+                    </div>
+                </section>
+            }
+            @foreach (var module in modules.Where(module => access.Allows(module.Permission)))
+            {
+                <a class="bento-card tile module-tile" href="@module.Url">
+                    <span class="tile-icon"><MudIcon Icon="@module.Icon" /></span>
+                    <h2>@module.Name</h2><p>@module.Description</p>
+                    <span class="tile-arrow" aria-hidden="true">↗</span>
+                </a>
+            }
+            <a href="/Admin/Profile" class="bento-card tile module-tile">
+                <span class="tile-icon"><MudIcon Icon="@Icons.Material.Outlined.AccountCircle" /></span>
+                <h2>Mi perfil</h2><p>Actualiza tus datos de contacto y administra el acceso a tu cuenta.</p>
+                <span class="tile-arrow" aria-hidden="true">↗</span>
+            </a>
+        </nav>
+    }
+</section>
+
+@code {
+    private static readonly (
+        string Name,
+        string Description,
+        string Url,
+        string Permission,
+        string Icon
+    )[] modules =
+    [
+        (
+            "Usuarios",
+            "Consulta perfiles, estados y roles de los usuarios.",
+            "/Admin/Users",
+            PermissionNames.UsersRead,
+            Icons.Material.Outlined.People
+        ),
+
+        (
+            "Roles y permisos",
+            "Administra los roles y sus permisos de acceso.",
+            "/Admin/Roles",
+            PermissionNames.RolesRead,
+            Icons.Material.Outlined.AdminPanelSettings
+        ),
+
+        (
+            "Auditoría",
+            "Consulta el historial de actividades y cambios.",
+            "/Admin/Audit",
+            PermissionNames.AuditRead,
+            Icons.Material.Outlined.History
+        ),
+
+        (
+            "Invitaciones",
+            "Gestiona invitaciones para nuevos usuarios.",
+            "/Admin/Invitations",
+            PermissionNames.InvitationsManage,
+            Icons.Material.Outlined.Mail
+        ),
+
+        (
+            "Catálogos",
+            "Administra las opciones utilizadas en los reportes.",
+            "/Admin/Catalogs",
+            PermissionNames.CatalogsRead,
+            Icons.Material.Outlined.Folder
+        )
+    ];
+}

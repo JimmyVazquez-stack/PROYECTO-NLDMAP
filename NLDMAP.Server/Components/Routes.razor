@@ -1,38 +1,40 @@
-<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+@using NLDMAP.Server.Components.Pages.Public.Layouts
+@using NLDMAP.Server.Security.Authentication
+@inject NavigationManager Navigation
+
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.Public.NotFound)">
     <Found Context="routeData">
-        <AuthorizeRouteView RouteData="routeData"
-                            DefaultLayout="typeof(Layout.MainLayout)">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(ReportLayout)">
             <NotAuthorized Context="authentication">
-                @if (routeData.PageType == typeof(Pages.Reports.CreateReport))
-                {
-                    @if (authentication.User.Identity?.IsAuthenticated == true)
-                    {
-                        <AuthorizeView Policy="@PermissionNames.Access">
-                            <Authorized><p>Tu cuenta no tiene permiso para crear reportes.</p></Authorized>
-                            <NotAuthorized>
-                                <p>Completa tu perfil para crear reportes.</p>
-                                <a href="/cuenta/perfil" data-enhance-nav="false">Ir a mi perfil</a>
-                            </NotAuthorized>
-                        </AuthorizeView>
-                    }
-                    else
-                    {
-                        <p>Inicia sesión con tu cuenta pública para crear reportes.</p>
-                        <a href="/cuenta/entrar" data-enhance-nav="false">Iniciar sesión</a>
-                    }
-                }
-                else if (routeData.PageType == typeof(Pages.Reports.MyReports))
-                {
-                    <p>Inicia sesión con tu cuenta pública para ver tus reportes.</p>
-                    <a href="/cuenta/entrar" data-enhance-nav="false">Iniciar sesión</a>
-                }
-                else
-                {
-                    <p>No tienes acceso a esta página.</p>
-                    <a href="/Account/Login" data-enhance-nav="false">Ir al inicio de sesión administrativo</a>
-                }
+                <MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+                    <div class="bento-card portal-form-card" role="status">
+                        @if (authentication.User.Identity?.IsAuthenticated != true)
+                        {
+                            <h1>Inicia sesión para continuar</h1>
+                            <a href="@LoginUrl" data-enhance-nav="false">Iniciar sesión</a>
+                        }
+                        else if ((routeData.PageType == typeof(Pages.Public.Reports.Creation.CreateReport)
+                            || routeData.PageType == typeof(Pages.Public.Reports.Contributions.CreateContribution))
+                            && (authentication.User.IsInRole(RoleNames.Guest) || authentication.User.IsInRole(RoleNames.Reporter)))
+                        {
+                            <h1>Completa tu perfil</h1>
+                            <p>Confirma tu correo y revisa tu nombre y teléfono para continuar.</p>
+                            <a href="/Account/Profile" data-enhance-nav="false">Ir a mi perfil</a>
+                        }
+                        else
+                        {
+                            <h1>Acceso denegado</h1>
+                            <p>Tu cuenta no tiene permiso para acceder a esta página.</p>
+                            <a href="/">Volver al inicio</a>
+                        }
+                    </div>
+                </MudContainer>
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>
+
+@code {
+    private string LoginUrl => AccountSignInReturn.LoginUrl(Navigation.ToAbsoluteUri(Navigation.Uri).PathAndQuery);
+}
