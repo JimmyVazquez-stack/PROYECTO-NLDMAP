@@ -3,7 +3,7 @@ using NLDMAP.Domain.Reports;
 namespace NLDMAP.Application.Reports;
 
 public sealed record ReviewDecision(Reporte Report, string Version, bool CanAct, bool Pending, bool Validated,
-    bool Published, string? PublicDescription)
+    bool Published, PublicationContent Publication, bool PublicationPending = false)
 {
     public IReadOnlyList<(string Section, string Label, string? Value)> Fields =>
     [

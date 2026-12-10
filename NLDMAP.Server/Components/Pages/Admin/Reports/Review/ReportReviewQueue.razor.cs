@@ -8,7 +8,7 @@ public partial class ReportReviewQueue
 {
     [Inject] private ReportService Reports { get; set; } = default!;
     [Inject] private ILogger<ReportReviewQueue> Log { get; set; } = default!;
-    private ReviewStage stage;
+    private MapReviewStatus stage = MapReviewStatus.Unvalidated;
     private string search = "";
     private PageResult<ReportRow> result = new([], 0, 1, 20);
     [Inject] private ReviewModeration Moderation { get; set; } = default!;
@@ -20,11 +20,7 @@ public partial class ReportReviewQueue
 
     protected override Task LoadAsync() => Refresh(1);
 
-    private Task ChangeTab(int index)
-    {
-        stage = (ReviewStage)index;
-        return Refresh(1);
-    }
+    private Task ChangeStage(MapReviewStatus status) => Refresh(1, status);
 
     private Task ChangeSearch(string value)
     {
@@ -32,17 +28,21 @@ public partial class ReportReviewQueue
         return Refresh(1);
     }
 
-    private async Task Refresh(int page)
+    private Task Refresh(int page) => Refresh(page, stage);
+
+    private async Task Refresh(int page, MapReviewStatus requestedStage)
     {
         var request = ++version;
         loading = true;
-        result = new([], 0, 1, 20);
         loadError = null;
         try
         {
-            var rows = await Reports.GetReviewPageAsync(stage, search, page);
+            var rows = await Reports.GetReviewPageAsync(requestedStage, search, page);
             if (request == version)
+            {
+                stage = requestedStage;
                 result = rows;
+            }
         }
         catch (Exception ex)
         {
@@ -79,12 +79,20 @@ public partial class ReportReviewQueue
         await Refresh(result.Page);
     }, "Contenido validado.");
 
-    private Task Publish() => RunAsync(async () =>
+    private Task SavePublication((PublicationContent Content, string? Reason) fields)
     {
-        await Moderation.PublishAsync(selected!);
-        Close();
-        await ChangeTab((int)ReviewStage.Published);
-    }, "Ficha publicada.");
+        var report = selected!;
+        return RunAsync(async () =>
+        {
+            if (report.Published)
+                await Moderation.UpdatePublicationAsync(report, fields.Content, fields.Reason);
+            else
+                await Moderation.PublishAsync(report, fields.Content);
+
+            Close();
+            await ChangeStage(MapReviewStatus.Published);
+        }, report.Published ? "Ficha pública actualizada." : "Ficha publicada.");
+    }
 
     private void Close()
     {

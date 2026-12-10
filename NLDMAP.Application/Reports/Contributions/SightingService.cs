@@ -24,8 +24,12 @@ public sealed class SightingService(ICurrentActor current, ReportAccess access, 
     public async Task<SearchSheet?> GetSheetAsync(string folio, CancellationToken cancellation = default)
     {
         await RequireContributorAsync();
-        return folio.Length is > 0 and <= 100 ? await store.GetSheetAsync(folio, cancellation) : null;
+        var sheet = await GetPublishedSheetAsync(folio, cancellation);
+        return sheet is { IsDemo: false } ? sheet : null;
     }
+
+    public Task<SearchSheet?> GetPublishedSheetAsync(string folio, CancellationToken cancellation = default) =>
+        folio.Length is > 0 and <= 100 ? store.GetSheetAsync(folio, cancellation) : Task.FromResult<SearchSheet?>(null);
 
     public async Task<PageResult<SightingSubmission>> GetMineAsync(int page)
     {

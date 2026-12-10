@@ -12,24 +12,20 @@ internal static class AccountCookies
     {
         services.ConfigureApplicationCookie(options =>
         {
-            options.LoginPath = "/Account/Admin/SignIn";
+            options.LoginPath = "/Account/Login";
             options.AccessDeniedPath = "/Account/AccessDenied";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Events.OnRedirectToLogin = context =>
-            {
-                var citizenPage = IsPublicPage(context.HttpContext);
-                context.Response.Redirect(citizenPage ? "/Account/Public/SignIn" : context.RedirectUri);
-                return Task.CompletedTask;
-            };
             options.Events.OnRedirectToAccessDenied = async context =>
             {
                 if (IsPublicPage(context.HttpContext))
                 {
                     var authorization = context.HttpContext.RequestServices.GetRequiredService<IAuthorizationService>();
                     var staff = await authorization.AuthorizeAsync(context.HttpContext.User, PermissionNames.Access);
-                    context.Response.Redirect(staff.Succeeded ? context.RedirectUri : "/Account/Profile");
+                    var citizenProfile = context.HttpContext.User.IsInRole(RoleNames.Guest)
+                        || context.HttpContext.User.IsInRole(RoleNames.Reporter);
+                    context.Response.Redirect(staff.Succeeded && !citizenProfile ? context.RedirectUri : "/Account/Profile");
                     return;
                 }
                 context.Response.Redirect(context.RedirectUri);

@@ -1,7 +1,6 @@
-@page "/reports/sightings/new"
-@page "/CreateContribution"
+@page "/Reports/Sightings/New"
 @namespace NLDMAP.Server.Components.Pages.Public.Reports.Contributions
-@using NLDMAP.Server.Components.Reports.Shared
+@using NLDMAP.Server.Components.Shared.Reports
 @layout ReportLayout
 @attribute [Authorize(Policy = PermissionNames.ReportsCreate)]
 
@@ -11,7 +10,7 @@
     <MudStack Spacing="3">
         <MudStack Spacing="1">
             <MudText Typo="Typo.body2">
-                <MudLink Href="/reports/sightings/new">Reportes publicados</MudLink>
+                <MudLink Href="/Reports/Sightings/New">Reportes publicados</MudLink>
                 @if (linkedReport is not null)
                 {
                     <span> / @linkedReport.Folio</span>
@@ -34,7 +33,7 @@
                 Avistamiento registrado. Folio @receipt. Estado: Sin validar.
             </MudAlert>
             <MudLink Href="/Reports/MyReports">Ver mis envíos</MudLink>
-            <MudLink Href="/reports/sightings/new">Volver a reportes publicados</MudLink>
+            <MudLink Href="/Reports/Sightings/New">Volver a reportes publicados</MudLink>
         }
         else if (!loading && linkedReport is { } report)
         {

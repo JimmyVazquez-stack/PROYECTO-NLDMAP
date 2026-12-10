@@ -3,6 +3,10 @@ namespace NLDMAP.Application.Reports;
 public sealed class ReportInput
 {
     public const int TraitDetailMaxLength = 500;
+    public const int MaxPhotos = 3;
+    public const int MaxPhotoBytes = 2 * 1024 * 1024;
+
+    public List<byte[]> Photos { get; } = [];
 
     public Guid Id { get; } = Guid.NewGuid();
     public string? Nombres { get; set; }
@@ -62,10 +66,9 @@ public sealed class ReportMarkInput
     public string? Detalle { get; set; }
 }
 
-public enum ReviewStage { New, InProgress, Reviewed, Published }
-
 public sealed record ReportRow(string Id, DateTime RegistradoUtc, string EstadoRevision,
-    string Persona, string? Municipio, string? Estado, string? NombreReportante = null, string Publicacion = "Sin publicar");
+    string Persona, string? Municipio, string? Estado, string? NombreReportante = null,
+    string Publicacion = "Sin publicar", MapReviewStatus ReviewStatus = MapReviewStatus.Unvalidated);
 
 public sealed record ReportCatalogOption(Guid Id, string Nombre, string? ColorHex = null);
 
@@ -89,5 +92,15 @@ public sealed record ReportCatalogOptions(
 public sealed record AnalysisReport(string Folio, DateOnly? FechaHechos, string? Municipio,
     string? Circunstancia, NLDMAP.Domain.Reports.CoordenadasReporte? Coordenadas);
 
+public enum MapReviewStatus { Unvalidated, Reviewed, Validated, Published }
+
 public sealed record ReportMapPoint(double Latitud, double Longitud, string? Municipio, string? Estado,
-    string? Nombre = null, string? ContributionFolio = null, bool IsMine = false);
+    string? Nombre = null, string? Folio = null, bool IsMine = false,
+    ReportMapDetails? Details = null, string? Sexo = null, bool IsDemo = false, string? PhotoReportId = null, bool IsPublished = false, MapReviewStatus? ReviewStatus = null);
+
+public sealed record ReportMapDetails(string? Description, string? EventDate, int? AgeAtEvent, int? HeightCm);
+
+public sealed record PublicReportMap(long TotalPublished, IReadOnlyList<ReportMapPoint> Points);
+
+public sealed record OwnReportStatus(string Folio, string ReviewStatus, bool IsPublished,
+    NLDMAP.Domain.Reports.CoordenadasReporte? Coordinates = null);

@@ -1,29 +1,49 @@
 @using NLDMAP.Application.Reports
+@using NLDMAP.Server.Components.Shared.Reports
 <MudStack Spacing="3">
-    <MudText Typo="Typo.h4" HtmlTag="h1">Vista previa de publicación</MudText>
-    <MudText>Verifica la ficha que verá el público antes de autorizar su difusión.</MudText>
+    <MudText Typo="Typo.h4" HtmlTag="h1">@(Review.Published ? "Actualizar ficha pública" : "Vista previa de publicación")</MudText>
+    <MudText>Revisa los datos y las fotografías que verá el público. Elimina de la descripción cualquier contacto o domicilio privado.</MudText>
     <MudGrid>
         <MudItem xs="12" md="8">
             <MudPaper Class="pa-6" Outlined="true">
                 <MudStack Spacing="2">
                     <MudText Typo="Typo.h6">Ficha pública</MudText>
-                    <div><strong>Persona buscada</strong><p>@string.Join(" ", new[] { Review.Report.Persona.Nombres, Review.Report.Persona.PrimerApellido, Review.Report.Persona.SegundoApellido }.Where(s => !string.IsNullOrWhiteSpace(s)))</p></div>
+                    <MudTextField T="string" Label="Nombre público de la persona buscada" @bind-Value="name" Immediate="true"
+                                  MaxLength="362" Variant="Variant.Outlined" Disabled="Busy" />
+                    @if (Review.Report.Fotografias.Count > 0)
+                    {
+                        <MudSwitch T="bool" @bind-Value="showPhotos" Color="Color.Primary" Disabled="Busy">Mostrar fotos en la ficha</MudSwitch>
+                        @if (showPhotos)
+                        {
+                            <ReportPhotoGallery Photos="Review.Report.Fotografias" />
+                        }
+                    }
                     <div><strong>Folio público</strong><p>@Review.Report.Id</p></div>
                     <div><strong>Lugar y fecha de los hechos</strong><p>@string.Join(" · ", new[] { Review.Report.Ubicacion.Municipio, Review.Report.Ubicacion.Estado, Review.Report.Hechos.Fecha?.ToString("dd/MM/yyyy") }.Where(s => !string.IsNullOrWhiteSpace(s)))</p></div>
-                    @if (!string.IsNullOrWhiteSpace(Review.PublicDescription))
+                    @if (Review.Report.Ubicacion.Coordenadas is not null)
                     {
-                        <div><strong>Información pública</strong><p>@Review.PublicDescription</p></div>
+                        <MudSwitch T="bool" @bind-Value="showMapPin" Color="Color.Primary" Disabled="Busy">Mostrar ubicación aproximada en el mapa</MudSwitch>
                     }
+                    <MudTextField T="string" Label="Descripción pública" @bind-Value="description" Immediate="true"
+                                  Lines="4" MaxLength="2000" Variant="Variant.Outlined" Disabled="Busy" />
                 </MudStack>
             </MudPaper>
         </MudItem>
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-6" Outlined="true">
                 <MudStack Spacing="3">
-                    <MudText Typo="Typo.h6">Autorizar publicación</MudText>
+                    <MudText Typo="Typo.h6">@(Review.Published ? "Confirmar actualización" : "Autorizar publicación")</MudText>
                     <div><strong>Revisión del contenido</strong><p>@Review.Report.EstadoRevision</p></div>
                     <div><strong>Autorización de difusión</strong><p>@(Review.Report.AutorizaPublicacion ? "Confirmada" : "Sin autorización")</p></div>
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || !Review.Validated || !Review.Report.AutorizaPublicacion)" OnClick="Publish">Publicar reporte</MudButton>
+                    @if (Review.Published)
+                    {
+                        <MudTextField T="string" Label="Motivo de la actualización" @bind-Value="reason" Immediate="true"
+                                      Required="true" Lines="3" MaxLength="500" Variant="Variant.Outlined" Disabled="Busy" />
+                    }
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                               Disabled="@(Busy || !Review.CanAct || !Review.Validated || !Review.Report.AutorizaPublicacion ||
+                                   Review.Published && string.IsNullOrWhiteSpace(reason))"
+                               OnClick="() => Save.InvokeAsync((new PublicationContent(name, description, showPhotos, showMapPin), reason))">@(Review.Published ? "Guardar cambios públicos" : "Publicar reporte")</MudButton>
                     <MudButton Disabled="Busy" OnClick="Back">Volver al reporte</MudButton>
                 </MudStack>
             </MudPaper>
@@ -33,6 +53,21 @@
 @code {
     [Parameter, EditorRequired] public ReviewDecision Review { get; set; } = default!;
     [Parameter] public bool Busy { get; set; }
-    [Parameter] public EventCallback Publish { get; set; }
+    [Parameter] public EventCallback<(PublicationContent Content, string? Reason)> Save { get; set; }
     [Parameter] public EventCallback Back { get; set; }
+
+    private string name = "";
+    private string? description;
+    private string? reason;
+    private bool showPhotos;
+    private bool showMapPin;
+
+    protected override void OnInitialized()
+    {
+        var content = Review.Publication;
+        name = content.Name;
+        description = content.Description;
+        showPhotos = content.ShowPhotos;
+        showMapPin = content.ShowMapPin;
+    }
 }

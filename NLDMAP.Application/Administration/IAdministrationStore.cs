@@ -6,6 +6,8 @@ public interface IAdministrationStore
 {
     Task<AdminAccess> GetAccessAsync(ActorSession actor);
     Task<PageResult<UserRow>> GetUsersAsync(ActorSession actor, UserQuery query);
+    Task<UserDetail> GetOwnProfileAsync(ActorSession actor);
+    Task UpdateOwnProfileAsync(ActorSession actor, UserProfileInput input);
     Task<UserDetail> GetUserAsync(ActorSession actor, string id);
     Task UpdateUserAsync(ActorSession actor, UserProfileInput input);
     Task SetUserRolesAsync(ActorSession actor, ChangeRolesInput input);

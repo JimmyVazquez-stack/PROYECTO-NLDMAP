@@ -52,7 +52,7 @@ public sealed class CitizenAccounts(
             return null;
 
         var roles = await users.GetRolesAsync(user);
-        if (!RoleNames.IsCitizenAccount(roles))
+        if (!RoleNames.HasCitizenProfile(roles))
             return null;
 
         return ToProfile(user, roles.Contains(RoleNames.Reporter, StringComparer.OrdinalIgnoreCase));
@@ -82,7 +82,7 @@ public sealed class CitizenAccounts(
         }
     }
 
-    public async Task<CitizenProfile> CompleteProfileAsync(ActorSession actor, CitizenProfileInput input)
+    public async Task<CitizenProfile> CompleteProfileAsync(ActorSession actor, CitizenProfileInput input, bool updateContact = false)
     {
         Validate(input);
         await using var scope = scopes.CreateAsyncScope();
@@ -93,7 +93,8 @@ public sealed class CitizenAccounts(
 
         var user = await RequireCitizenAsync(users, actor);
         var isReporter = await users.IsInRoleAsync(user, RoleNames.Reporter);
-        if (ToProfile(user, isReporter).CanCreateReports)
+
+        if (!updateContact && ToProfile(user, isReporter).CanCreateReports)
             return ToProfile(user, true);
 
         if (!user.EmailConfirmed)
@@ -104,8 +105,9 @@ public sealed class CitizenAccounts(
         }
 
         user.DisplayName = input.FullName.Trim();
-        user.PhoneNumber = input.PhoneNumber.Trim();
-        user.PhoneNumberConfirmed = false;
+        var phone = input.PhoneNumber.Trim();
+        if (user.PhoneNumber != phone) user.PhoneNumberConfirmed = false;
+        user.PhoneNumber = phone;
         AdministrationStore.Ensure(await users.UpdateAsync(user));
         if (!isReporter)
             AdministrationStore.Ensure(await users.AddToRoleAsync(user, RoleNames.Reporter));
@@ -131,7 +133,7 @@ public sealed class CitizenAccounts(
         UserManager<ApplicationUser> users, ActorSession actor)
     {
         var user = await FindSessionUserAsync(users, actor);
-        if (user is null || !RoleNames.IsCitizenAccount(await users.GetRolesAsync(user)))
+        if (user is null || !RoleNames.HasCitizenProfile(await users.GetRolesAsync(user)))
             throw new AdministrationException("Inicia sesión con una cuenta pública activa.");
 
         return user;

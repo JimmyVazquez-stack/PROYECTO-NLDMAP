@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using NLDMAP.Application.Reports.Contributions;
 using NLDMAP.Domain.Reports;
-using NLDMAP.Server.Components.Reports.Shared;
+using NLDMAP.Server.Components.Shared.Reports;
 
 namespace NLDMAP.Server.Components.Pages.Public.Reports.Contributions;
 
@@ -34,11 +34,16 @@ public partial class CreateContribution : IDisposable
     private int pageVersion;
     private int imageVersion;
     private bool readingImage;
+    private string? loadedFolio;
 
     protected override async Task OnParametersSetAsync()
     {
-        var version = ++pageVersion;
         var folio = ReportFolio;
+        if (pageVersion > 0 && string.Equals(loadedFolio, folio, StringComparison.Ordinal))
+            return;
+
+        loadedFolio = folio;
+        var version = ++pageVersion;
         loading = true;
         linkedReport = null;
         personName = null;

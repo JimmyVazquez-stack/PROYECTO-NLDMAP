@@ -5,40 +5,19 @@ using NLDMAP.Application.Reports.Contributions;
 
 namespace NLDMAP.Infrastructure.Reports;
 
-internal sealed class MongoSightingStore(IMongoDatabase database) : ISightingStore
+internal sealed class MongoSightingStore(IMongoDatabase database, MongoPublishedReportStore published) : ISightingStore
 {
-    private readonly IMongoCollection<BsonDocument> reports = database.GetCollection<BsonDocument>("reportes");
     private readonly IMongoCollection<BsonDocument> contributions = database.GetCollection<BsonDocument>("aportaciones");
     private static readonly FilterDefinitionBuilder<BsonDocument> Filters = Builders<BsonDocument>.Filter;
-    private static readonly FilterDefinition<BsonDocument> Published =
-        Filters.Eq("consentimiento", true) & Filters.Eq("estadoRevision.codigo", "aprobado") &
-        Filters.Eq("estadoPublicacion", "publicado") & Filters.Type("folioInterno", BsonType.String);
 
-    private static readonly ProjectionDefinition<BsonDocument> Summary = Builders<BsonDocument>.Projection
-        .Include("folioInterno").Include("catalogos.municipio").Include("ubicacion.estado").Exclude("_id");
-
-    public async Task<SearchSheet?> GetSheetAsync(string folio, CancellationToken cancellation)
-    {
-        var projection = Summary.Include("descripcionPersona.nombres").Include("descripcionPersona.primerApellido")
-            .Include("descripcionPersona.segundoApellido").Include("descripcionPersona.descripcionIdentificativa")
-            .Include("hechos.fechaHechos");
-        var row = await reports.Find(Published & Filters.Eq("folioInterno", folio))
-            .Project<BsonDocument>(projection).FirstOrDefaultAsync(cancellation);
-        if (row is null)
-            return null;
-
-        var name = string.Join(" ", new[] { "nombres", "primerApellido", "segundoApellido" }
-            .Select(field => ChildText(row, "descripcionPersona", field)).Where(value => !string.IsNullOrWhiteSpace(value)));
-        var date = (row.GetValue("hechos", BsonNull.Value) as BsonDocument)?.GetValue("fechaHechos", BsonNull.Value);
-        return new(Read(row), name, ChildText(row, "descripcionPersona", "descripcionIdentificativa"),
-            date is BsonDateTime day ? day.ToUniversalTime().ToString("dd/MM/yyyy") : null);
-    }
+    public Task<SearchSheet?> GetSheetAsync(string folio, CancellationToken cancellation) =>
+        published.GetSheetAsync(folio, cancellation);
 
     public async Task<IReadOnlyList<PublishedReport>> ListAsync(CancellationToken cancellation)
     {
-        var rows = await reports.Find(Published).SortByDescending(row => row["fechaRegistro"])
-            .Limit(100).Project<BsonDocument>(Summary).ToListAsync(cancellation);
-        return rows.Select(Read).ToArray();
+        var rows = await published.Find(MongoPublishedReportStore.AcceptsSightings()).SortByDescending(row => row["fechaRegistro"])
+            .Limit(100).Project(Builders<BsonDocument>.Projection.Include("municipio").Include("estado")).ToListAsync(cancellation);
+        return rows.Select(MongoPublishedReportStore.ReadSummary).ToArray();
     }
 
     public async Task<PageResult<SightingSubmission>> GetMineAsync(string actorId, int page)
@@ -59,7 +38,7 @@ internal sealed class MongoSightingStore(IMongoDatabase database) : ISightingSto
     public async Task<bool> SaveAsync(string actorId, SightingInput input, CancellationToken cancellation)
     {
         var (contributionId, folio, date, time, place, description, coordinates, image) = input;
-        if (!await reports.Find(Published & Filters.Eq("folioInterno", folio)).AnyAsync(cancellation))
+        if (!await published.Find(MongoPublishedReportStore.AcceptsSightings(folio)).AnyAsync(cancellation))
             return false;
 
         var fields = Builders<BsonDocument>.Update;
@@ -83,9 +62,6 @@ internal sealed class MongoSightingStore(IMongoDatabase database) : ISightingSto
             Filters.Eq("folioReporte", folio), update, new UpdateOptions { IsUpsert = true }, cancellation);
         return true;
     }
-
-    private static PublishedReport Read(BsonDocument row) => new(
-        row["folioInterno"].AsString, ChildText(row, "catalogos", "municipio"), ChildText(row, "ubicacion", "estado"));
 
     private static string? ChildText(BsonDocument row, string field, string child) =>
         row.GetValue(field, BsonNull.Value) is BsonDocument section &&

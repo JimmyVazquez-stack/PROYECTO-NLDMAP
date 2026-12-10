@@ -86,7 +86,9 @@ internal static class ReportDocument
         },
         ["parentescoReportante"] = TextValue(report.DatosAdicionales.ParentescoReportante),
         ["consentimiento"] = report.AutorizaPublicacion,
-        ["anonimo"] = report.MantenerAnonimato
+        ["anonimo"] = report.MantenerAnonimato,
+        ["cantidadFotografias"] = report.Fotografias.Count,
+        ["fotografias"] = new BsonArray(report.Fotografias.Select(bytes => new BsonBinaryData(bytes)))
     };
 
     internal static Reporte Read(BsonDocument row)
@@ -135,6 +137,7 @@ internal static class ReportDocument
             },
             Boolean(row, "consentimiento", false), Boolean(row, "anonimo", true))
         {
+            Fotografias = ReadPhotos(row),
             Reportante = row.GetValue("reportante", BsonNull.Value) is BsonDocument reporter
                 ? new Reportante(Text(reporter, "nombreCompleto"), Text(reporter, "correo"), Text(reporter, "telefono"))
                 : null
@@ -151,6 +154,11 @@ internal static class ReportDocument
             Text(catalogs, "municipio") ?? Text(location, "municipio"), Text(catalogs, "circunstancia"),
             ReadCoordinates(location));
     }
+
+    internal static byte[][] ReadPhotos(BsonDocument row) =>
+        row.GetValue("fotografias", BsonNull.Value) is BsonArray photos
+            ? photos.OfType<BsonBinaryData>().Select(photo => photo.Bytes).ToArray()
+            : [];
 
     internal static CoordenadasReporte? ReadCoordinates(BsonDocument location)
     {

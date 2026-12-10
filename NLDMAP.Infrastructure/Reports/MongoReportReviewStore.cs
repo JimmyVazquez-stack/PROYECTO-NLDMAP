@@ -6,7 +6,7 @@ using NLDMAP.Application.Reports;
 
 namespace NLDMAP.Infrastructure.Reports;
 
-internal sealed class MongoReportReviewStore(IMongoDatabase database) : IReportReviewStore
+internal sealed class MongoReportReviewStore(IMongoDatabase database, MongoPublishedReportStore published) : IReportReviewStore
 {
     private readonly IMongoCollection<BsonDocument> reports = database.GetCollection<BsonDocument>("reportes");
 
@@ -28,9 +28,11 @@ internal sealed class MongoReportReviewStore(IMongoDatabase database) : IReportR
         var legacy = row.Contains("RegistradoUtc");
         var pending = code == "pendiente" || code == "sin_validar" || legacy && report.EstadoRevision is ("Pendiente de revisión" or "Pendiente" or "Sin validar");
         var validated = code == "aprobado" || code == "validado" || legacy && report.EstadoRevision is ("Validado" or "Aprobado");
-        var person = row.GetValue("descripcionPersona", BsonNull.Value) as BsonDocument;
-        var description = legacy ? report.Persona.RasgosFisicos : person?.GetValue("descripcionIdentificativa", BsonNull.Value) is BsonString text ? text.Value : null;
-        return new(report, Version(row), false, pending, validated, row.GetValue("estadoPublicacion", "") == "publicado", description);
+        var isPublished = row.GetValue("estadoPublicacion", "") == "publicado";
+        var publicationPending = isPublished && validated && report.AutorizaPublicacion &&
+            !await published.HasRevisionAsync(report.Id, row.GetValue("revisionPublicacion", 0).ToInt64());
+        return new(report, Version(row), false, pending, validated, isPublished,
+            MongoPublishedReportStore.ReadContent(row, report), publicationPending);
     }
 
     public async Task SaveAsync(ReviewDecision view, ReviewChange change)
@@ -57,13 +59,42 @@ internal sealed class MongoReportReviewStore(IMongoDatabase database) : IReportR
             replacement["_id"] = row["_id"];
             foreach (var entry in row.Where(e => char.IsLower(e.Name[0]) && !replacement.Contains(e.Name))) replacement.Add(entry);
         }
-        replacement["estadoRevision"] = new BsonDocument {
-            ["codigo"] = change.Action != ReviewAction.RequestCorrections ? "aprobado" : "necesita_correccion",
-            ["nombre"] = change.Action != ReviewAction.RequestCorrections ? "Validado" : "Necesita corrección" };
-        replacement[change.Action == ReviewAction.Publish ? "autorizacionPublicacion" : change.Action != ReviewAction.RequestCorrections ? "validacionGestor" : "observacionesRevision"] = audit;
-        if (change.Action == ReviewAction.Publish) replacement["estadoPublicacion"] = "publicado";
+        var publishing = change.Action is ReviewAction.Publish or ReviewAction.UpdatePublication;
+        if (change.Action != ReviewAction.UpdatePublication)
+        {
+            replacement["estadoRevision"] = new BsonDocument {
+                ["codigo"] = change.Action != ReviewAction.RequestCorrections ? "aprobado" : "necesita_correccion",
+                ["nombre"] = change.Action != ReviewAction.RequestCorrections ? "Validado" : "Necesita corrección" };
+        }
+        var revision = row.GetValue("revisionPublicacion", 0).ToInt64();
+        switch (change.Action)
+        {
+            case ReviewAction.Publish:
+                replacement["estadoPublicacion"] = "publicado";
+                replacement["autorizacionPublicacion"] = audit;
+                break;
+            case ReviewAction.UpdatePublication:
+                audit["motivo"] = change.Reason!;
+                replacement["ultimaActualizacionPublica"] = audit;
+                break;
+            case ReviewAction.Validate:
+                replacement["validacionGestor"] = audit;
+                break;
+            case ReviewAction.RequestCorrections:
+                replacement["observacionesRevision"] = audit;
+                break;
+        }
+        if (publishing)
+        {
+            revision++;
+            replacement["revisionPublicacion"] = revision;
+            replacement["contenidoPublico"] = MongoPublishedReportStore.SaveContent(change.Publication!);
+        }
         var same = new BsonDocument("$expr", new BsonDocument("$eq", new BsonArray { "$$ROOT", new BsonDocument("$literal", row) }));
         var written = await reports.ReplaceOneAsync(Builders<BsonDocument>.Filter.Eq("_id", row["_id"]) & same, replacement);
         if (written.ModifiedCount != 1) throw new AdministrationException("Otro gestor modificó el reporte. Vuelve a abrirlo.");
+        if (publishing)
+            await published.WriteAsync(view.Report, change.Publication!,
+                replacement.GetValue("esDemostracion", false) == true, revision);
     }
 }

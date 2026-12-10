@@ -94,8 +94,14 @@ SeedIdentity y recrear el servidor:
 ```bash
 docker compose --env-file .env -f compose.production.yml pull server init
 docker compose --env-file .env -f compose.production.yml run --rm init
+docker compose --env-file .env -f compose.production.yml run --rm server --sync-fichas-publicadas
 docker compose --env-file .env -f compose.production.yml up -d --wait server caddy
 ```
+
+El comando `--sync-fichas-publicadas` incorpora los reportes existentes que ya
+están aprobados, publicados y autorizados para difusión. También recupera una
+publicación interrumpida. Se puede repetir sin duplicar fichas ni reemplazar
+una revisión pública más reciente.
 
 Un rollback de imagen requiere que el esquema siga siendo compatible. Conservar
 el respaldo anterior y no deshacer migraciones a ciegas. Nunca usar `down -v` en
